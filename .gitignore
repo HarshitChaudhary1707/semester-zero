@@ -1,0 +1,7 @@
+game/.godot/
+.DS_Store
+dist/
+*.idsig
+*.keystore
+*.jks
+game/.android/
