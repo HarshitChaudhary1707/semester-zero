@@ -1,0 +1,150 @@
+{
+  "intro": [
+    {
+      "place": "Riverside",
+      "slug": "FERRY FM  /  06:12",
+      "speaker": "Tani Rao",
+      "line": "Nova Nagar, sound check. Ferry horn in D. Tea glasses in E. Who put the whole city in my headphones?",
+      "from": [
+        174,
+        4.2,
+        -82
+      ],
+      "to": [
+        172.4,
+        3.8,
+        -74.5
+      ],
+      "look": [
+        153,
+        3,
+        -49
+      ]
+    },
+    {
+      "place": "Old Market",
+      "slug": "MASALA CHOWK  /  06:13",
+      "speaker": "Rex",
+      "line": "A little reminder for Miss Sen. Two lakh rupees. Ninety days. Do enjoy your breakfast.",
+      "from": [
+        48,
+        7,
+        -65
+      ],
+      "to": [
+        47,
+        4,
+        -72
+      ],
+      "look": [
+        48,
+        3,
+        -87
+      ]
+    },
+    {
+      "place": "Hostel B",
+      "slug": "MIRA SEN  /  MIC CHECK",
+      "speaker": "Mira Sen",
+      "line": "Eighty rupees, one scooter, and a debt collector who wakes up before my alarm. Basanti, play us in.",
+      "from": [
+        4.3,
+        2.15,
+        1.0
+      ],
+      "to": [
+        2.3,
+        1.9,
+        1.65
+      ],
+      "look": [
+        0.35,
+        1.13,
+        4
+      ]
+    }
+  ],
+  "tuner": [
+    "Tani Rao",
+    "My backup ident goes low, low, high. Find it on the arcade receiver and lock the dial."
+  ],
+  "stations": [
+    {
+      "dial": "89.1",
+      "pattern": "HIGH · LOW · HIGH",
+      "notes": [
+        76,
+        56,
+        76
+      ],
+      "turn": [
+        "Rex",
+        "Rex Finance. Your subscription to my reminders has renewed automatically."
+      ]
+    },
+    {
+      "dial": "91.6",
+      "pattern": "LOW · LOW · HIGH",
+      "notes": [
+        57,
+        57,
+        72
+      ],
+      "turn": [
+        "Tani Rao",
+        "That’s my signal. Take the master to Ferry FM. We’re doing this on battery."
+      ]
+    },
+    {
+      "dial": "98.3",
+      "pattern": "LOW · HIGH · LOW",
+      "notes": [
+        57,
+        72,
+        57
+      ],
+      "turn": [
+        "Pappu Bhaiya",
+        "Today’s special is yesterday’s special. It has seniority."
+      ]
+    }
+  ],
+  "stage": [
+    "Tani Rao",
+    "Look at those phone lights. Play four downbeats with me, or teach the crowd our three-note ident."
+  ],
+  "retry": [
+    "Kabir Sethi",
+    "Even the ferry came in early. Take another count. I’ll keep the crowd clapping."
+  ],
+  "crowd": [
+    "Mira Sen",
+    "I’ll call the ident. Front row, sing it back!"
+  ],
+  "encore": [
+    "Tani Rao",
+    "Listen. The entire river knows the hook. Rex paid for an advert and sponsored our encore."
+  ],
+  "action": [
+    "Reel Raghav",
+    "Action! Get inside the moving light. Hit your pose and hold still till the shutter clicks."
+  ],
+  "retake": [
+    "Reel Raghav",
+    "Cut! Beautiful performance by your left elbow. Let's get the rest of you in the light."
+  ],
+  "last_line": [
+    "Reel Raghav",
+    "Close-up. The ferry pulls away. Rex asks what you have left. What do you tell him?"
+  ],
+  "poster": [
+    [
+      "Mira Sen",
+      "My keys. My crew. And the last word."
+    ],
+    [
+      "Mira Sen",
+      "Eighty rupees. Enough for the return ticket."
+    ]
+  ]
+}

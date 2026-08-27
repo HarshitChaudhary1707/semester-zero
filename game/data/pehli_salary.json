@@ -1,0 +1,46 @@
+{
+  "title": "Pehli Salary",
+  "fare": 120,
+  "tip": 35,
+  "tip_condition": 80,
+  "offer_exchange": [
+    [
+      "Pappu Bhaiya",
+      "Mira! The radio crew's on air till lunch. One handi of biryani, four spoons, zero ad breaks. Basanti is at the clock-tower stand. Ride to my green awning and I'll strap it on."
+    ],
+    [
+      "Mira Sen",
+      "First paid gig. The biryani gets a seat before I do?"
+    ]
+  ],
+  "pickup_exchange": [
+    [
+      "Pappu Bhaiya",
+      "Lid locked. Brake before the speed table. The raita travels separately for legal reasons."
+    ],
+    [
+      "Mira Sen",
+      "Copy. Slow at the bump. Lunch is live in five."
+    ]
+  ],
+  "clean_exchange": [
+    [
+      "Campus Radio",
+      "Lid khola. Every layer still has its own pin code. Tip sent, Mira."
+    ],
+    [
+      "Mira Sen",
+      "Basanti's first good review. I'm printing this."
+    ]
+  ],
+  "rough_exchange": [
+    [
+      "Campus Radio",
+      "Rice aur masala have met already. Still hot! Fare sent."
+    ],
+    [
+      "Mira Sen",
+      "Agli baar speed table pe interview break lenge."
+    ]
+  ]
+}

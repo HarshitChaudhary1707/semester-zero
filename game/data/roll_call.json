@@ -1,0 +1,75 @@
+{
+  "title": "Proxy Lag Gayi",
+  "brief": "Iyer sir just opened the register. Get to the clock tower before your name comes up. Basanti is parked beside you.",
+  "seconds": 38,
+  "cash": 80,
+  "debt": 200000,
+  "attendance": 32,
+  "accept": "Give it here. I'll guard the punchlines.",
+  "decline": "After class, pakka.",
+  "honest": "Sach bolun, sir? I left late.",
+  "excuse": "Sir, Basanti took a study break.",
+  "makeup": "Then help me carry these papers. Half credit. Next time, bring yourself before the stationery.",
+  "detention": "Excellent. Your scooter may sit the exam. You can sort my answer sheets.",
+  "friend": "Tiffin received. Aur first joke bhi: my opening act has better attendance than I do.",
+  "brief_exchange": [
+    [
+      "Kabir Sethi",
+      "Mira, aaj proxy cancel. Sir wants faces in 38 seconds. Tera face campus pe hai bhi?"
+    ],
+    [
+      "Mira Sen",
+      "Face aa raha hai. Baaki body traffic mein hai."
+    ]
+  ],
+  "tiffin_exchange": [
+    [
+      "Mira Sen",
+      "Why's your set list in a tiffin?"
+    ],
+    [
+      "Kabir Sethi",
+      "Ek favour? My open-mic notes are in this tiffin. Drop it at the tower. If anyone asks, jokes are part of the syllabus."
+    ]
+  ],
+  "tiffin_yes": [
+    [
+      "Mira Sen",
+      "Give it here. I'll guard the punchlines."
+    ],
+    [
+      "Kabir Sethi",
+      "Lid tight hai. Confidence loose hai."
+    ]
+  ],
+  "tiffin_no": [
+    [
+      "Mira Sen",
+      "After class, pakka."
+    ],
+    [
+      "Kabir Sethi",
+      "Chal. Aaj apni attendance bacha."
+    ]
+  ],
+  "on_time_exchange": [
+    [
+      "Mira Sen",
+      "Sir, aaj original face. No photocopy."
+    ],
+    [
+      "Prof. Iyer",
+      "Present, Sen? Incredible. The register finally meets its fictional character."
+    ]
+  ],
+  "late_exchange": [
+    [
+      "Mira Sen",
+      "Sir, ek minute mil sakta hai?"
+    ],
+    [
+      "Prof. Iyer",
+      "The bell finished its degree waiting for you. Give me one reason to open this register again."
+    ]
+  ]
+}
