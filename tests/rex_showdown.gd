@@ -43,6 +43,7 @@ func exercise()->void:
 	await process_frame
 	game.enter_city()
 	game.city_board()
+	press_button("MORE JOBS →")
 	press_button("HISAAB BARABAR   /   ₹550")
 	verify(game.radio.voice.playing,"Rex's offer is voiced")
 	press_button("TAKE THE JOB")

@@ -4,6 +4,7 @@ const Districts=preload("res://scripts/districts.gd")
 var districts:=Districts.new()
 const Cast = preload("res://scripts/cast.gd")
 const Delivery = preload("res://scripts/delivery.gd")
+const Visuals = preload("res://scripts/world_visuals.gd")
 const CREAM = "f4dda9"
 const INK = "332c3a"
 const SKIN = "b77951"
@@ -19,7 +20,7 @@ var scooter: Node3D
 var wheels:Array[Node3D]=[]
 var fork:Node3D
 var pot: Node3D
-var canopy: StandardMaterial3D
+var visuals := Visuals.new()
 var storefronts: Array[StandardMaterial3D] = []
 var kabir: Node3D
 var iyer: Node3D
@@ -122,6 +123,9 @@ func _ready() -> void:
 	sun.light_energy = 0.66
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 65
+	sun.shadow_blur = Visuals.SHADOW_BLUR
+	sun.shadow_bias = Visuals.SHADOW_BIAS
+	sun.shadow_normal_bias = Visuals.SHADOW_NORMAL_BIAS
 	add_child(sun)
 	prepare_materials()
 	baking = true
@@ -237,13 +241,6 @@ func prepare_materials()->void:
 		mat.uv1_offset=Vector3((idx%2)*.5,0,0)
 		mat.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		storefronts.append(mat)
-	canopy=StandardMaterial3D.new()
-	canopy.albedo_texture=preload("res://art/neem.png")
-	canopy.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-	canopy.alpha_scissor_threshold=.47
-	canopy.cull_mode=BaseMaterial3D.CULL_DISABLED
-	canopy.billboard_mode=BaseMaterial3D.BILLBOARD_FIXED_Y
-	canopy.roughness=1
 	var asphalt:=shade("59595a")
 	asphalt.albedo_texture=preload("res://art/asphalt.jpg")
 	asphalt.uv1_triplanar=true
@@ -264,16 +261,8 @@ func facade(pos:Vector3,dims:Vector2,idx:int,angle:float)->void:
 
 func tree(x:float,z:float) -> void:
 	var h:=7.3+fposmod(absf(z),2.4)
-	var crown:=MeshInstance3D.new()
-	var quad:=QuadMesh.new()
-	quad.size=Vector2(h*1.10,h)
-	crown.mesh=quad
-	crown.visibility_range_begin=h*.79
-	crown.visibility_range_begin_margin=.4
-	crown.material_override=canopy
-	add_child(crown)
-	crown.position=Vector3(x,h*.5,z)
-	part(self,"tube",Vector3(x,.87,z),Vector3(.34,1.72,.36),"716350")
+	var tree_seed:=int(absf(x*7919.0+z*104729.0))
+	visuals.create_tree(self,Vector3(x,0,z),tree_seed,h)
 	collider_at(Vector3(x,1.4,z),Vector3(.45,2.8,.48),"tree")
 	box(Vector3(x,.12,z),Vector3(1.3,.17,1.3),"817c69")
 

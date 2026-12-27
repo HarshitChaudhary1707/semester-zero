@@ -19,7 +19,8 @@ func _process(dt:float)->void:
 
 func point(v:Vector3)->Vector2:
 	var pad:=Vector2(24,34) if full else Vector2(8,8)
-	return pad+Vector2((v.x+13)/217.,(v.z+111)/126.)*(size-pad*2)
+	var across:float=remap(v.x,-13,203,0,.52) if v.x<=203 else remap(v.x,203,765,.52,1)
+	return pad+Vector2(across,(v.z+113)/131.)*(size-pad*2)
 
 func road(x:float,z:float,xx:float,zz:float)->void:
 	draw_line(point(Vector3(x,0,z)),point(Vector3(xx,0,zz)),Color("#797482"),5 if full else 2.2,true)
@@ -31,7 +32,19 @@ func _draw()->void:
 	draw_rect(Rect2(river_x,0,point(Vector3(179,0,0)).x-river_x,size.y),Color("#366268"))
 	for x:float in [0.,48.,96.,144.]: road(x,-106,x,10)
 	for z:float in [-91.5,-48.,-19.]: road(0,z,145,z)
-	road(145,-48,187,-48)
+	road(145,-48,186,-48)
+	road(186,-48,186,-19)
+	road(186,-19,748,-19)
+	for x in [346,694]:
+		var lake:=point(Vector3(x,0,-76))
+		var radius:=point(Vector3(x+25,0,-76)).x-lake.x
+		draw_set_transform(lake,0,Vector2(1,(point(Vector3(x,0,-58)).y-lake.y)/radius))
+		draw_circle(Vector2.ZERO,radius,Color("#468697"))
+		draw_set_transform(Vector2.ZERO)
+	if full:
+		for region in [[277,"Jheelpur"],[511,"Kaal Ridge"],[674,"Devgarh"]]:
+			var label_x:=point(Vector3(region[0],0,-19)).x
+			draw_string(MONO,Vector2(label_x-40,size.y-8),region[1],HORIZONTAL_ALIGNMENT_CENTER,80,13,Color("#edcf9b"))
 	# Show the same block footprints and junctions that the player can navigate.
 	for block in [[32.,18.],[72.,30.],[120.,30.]]:
 		for row in [[-103.,8.],[-70.,25.],[-33.5,12.],[-3.,16.]]:
@@ -74,14 +87,14 @@ func _draw()->void:
 	var side:=dir.orthogonal()
 	draw_colored_polygon(PackedVector2Array([pos+dir*7,pos-dir*4+side*4,pos-dir*4-side*4]),Color("#fff2d8"))
 	if full:
-		for district in [[0,"CAMPUS"],[48,"OLD MARKET"],[96,"NEON STRIP"],[144,"RIVERSIDE"]]:
+		for district in [[80,"NOVA NAGAR"]]:
 			var x:=point(Vector3(district[0],0,0)).x
 			draw_string(MONO,Vector2(x-51,20),district[1],HORIZONTAL_ALIGNMENT_CENTER,102,13,Color("#d2bda9"))
 		draw_pins()
 
 static func status_color(status:String)->Color:
 	match status:
-		"Active": return Color("#f6bb48")
+		"Active","Next": return Color("#f6bb48")
 		"Completed": return Color("#8bd1b2")
 		"Locked": return Color("#b3a7b4")
 		_: return Color("#f2dec5")

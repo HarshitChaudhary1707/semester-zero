@@ -1,6 +1,6 @@
 # Semester Zero
 
-A nine-mission, third-person city game built with Godot 4.8. Play as **Mira Sen**, a college radio sound recordist with ₹80, 32% attendance and an old scooter called Basanti. Make roll call, take a biryani delivery, or pick up radio work across Nova Nagar.
+A thirteen-mission, third-person city game built with Godot 4.8. Play as **Mira Sen**, a college radio sound recordist with ₹80, 32% attendance and an old scooter called Basanti. Make roll call, take a biryani delivery, or pick up radio work across Nova Nagar.
 
 ![Semester Zero title screen](docs/images/title.jpg)
 
@@ -69,6 +69,10 @@ The campus roads connect to Old Market, Neon Strip and Riverside. The iron bridg
 
 | Assignment | What you do | Pay |
 | --- | --- | --- |
+| Jheel Ka Signal | Ride through the Riverside east gate to Jheelpur. Park on shore and swim to the recorder buoy. | ₹620 |
+| Pahaad Par Relay | Climb Kaal Ridge, jump onto the relay deck (J on keyboard), then swim out to Dev Tal and report in Devgarh. | ₹760 |
+| Aakhri Local | Drive the night auto, identify the booking at Violet and deliver three passengers to Riverside. | ₹380 |
+| Gumshuda Awaaz | Trace a lost recording from the market to an arcade deck and return it to the ferry clerk. | ₹480 |
 | Hisaab Barabar | Follow Chotu’s auto, confront Motu at the bridge and bring both witnesses to face Rex at Ferry FM. | ₹550 |
 | DJ Nahi Aaya | Dismount at Violet Arcade, identify Tani’s backup station, then perform on the Ferry FM deck. Land four downbeats or lead the front row in a chant. | ₹450 |
 | Hero Entry | Find Reel Raghav’s film unit beyond the ferry stage. Hold a pose inside each moving light and choose Mira’s last line. | ₹300 |

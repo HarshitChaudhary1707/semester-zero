@@ -66,7 +66,7 @@
   ],
   "tuner": [
     "Tani Rao",
-    "My backup ident goes low, low, high. Find it on the arcade receiver and lock the dial."
+    "My backup ident goes low, low, high. Find it on the arcade receiver and lock the dial.", "मेरा backup ident सुन। पहले दो सुर नीचे, फिर एक ऊपर। arcade के receiver पे ढूँढ और dial वहीं lock कर दे।"
   ],
   "stations": [
     {
@@ -79,7 +79,7 @@
       ],
       "turn": [
         "Rex",
-        "Rex Finance. Your subscription to my reminders has renewed automatically."
+        "Rex Finance. Your subscription to my reminders has renewed automatically.", "Rex Finance से reminder है। बधाई हो, आपकी याद दिलाने वाली service अपने आप renew हो गई है।"
       ]
     },
     {
@@ -92,7 +92,7 @@
       ],
       "turn": [
         "Tani Rao",
-        "That’s my signal. Take the master to Ferry FM. We’re doing this on battery."
+        "That’s my signal. Take the master to Ferry FM. We’re doing this on battery.", "हाँ, यही मेरा signal है! Master लेकर Ferry FM पहुँच। आज battery पे शो करेंगे।"
       ]
     },
     {
@@ -105,46 +105,46 @@
       ],
       "turn": [
         "Pappu Bhaiya",
-        "Today’s special is yesterday’s special. It has seniority."
+        "Today’s special is yesterday’s special. It has seniority.", "आज की special dish? कल वाली ही है। Seniority भी कोई चीज़ होती है, भाई।"
       ]
     }
   ],
   "stage": [
     "Tani Rao",
-    "Look at those phone lights. Play four downbeats with me, or teach the crowd our three-note ident."
+    "Look at those phone lights. Play four downbeats with me, or teach the crowd our three-note ident.", "देख, कितने phone जगमगा रहे हैं। मेरे साथ चार beat पकड़, या crowd को अपना तीन सुर वाला ident सिखा दे।"
   ],
   "retry": [
     "Kabir Sethi",
-    "Even the ferry came in early. Take another count. I’ll keep the crowd clapping."
+    "Even the ferry came in early. Take another count. I’ll keep the crowd clapping.", "आज तो ferry भी जल्दी आ गई। फिर से count ले, मैं तब तक इनसे तालियाँ बजवाता हूँ।"
   ],
   "crowd": [
     "Mira Sen",
-    "I’ll call the ident. Front row, sing it back!"
+    "I’ll call the ident. Front row, sing it back!", "पहले मैं बोलूँगी। Front row, फिर तुम्हारी बारी!"
   ],
   "encore": [
     "Tani Rao",
-    "Listen. The entire river knows the hook. Rex paid for an advert and sponsored our encore."
+    "Listen. The entire river knows the hook. Rex paid for an advert and sponsored our encore.", "सुन! पूरे घाट को अपना hook याद हो गया। पैसे रेक्स ने ad के दिए थे, encore हमारा हो गया।"
   ],
   "action": [
     "Reel Raghav",
-    "Action! Get inside the moving light. Hit your pose and hold still till the shutter clicks."
+    "Action! Get inside the moving light. Hit your pose and hold still till the shutter clicks.", "Action! चलती हुई light में आ। अब pose पकड़ के रख, shutter की आवाज़ तक।"
   ],
   "retake": [
     "Reel Raghav",
-    "Cut! Beautiful performance by your left elbow. Let's get the rest of you in the light."
+    "Cut! Beautiful performance by your left elbow. Let's get the rest of you in the light.", "Cut! तेरी बाईं कोहनी का shot कमाल था। अब थोड़ा बाकी की मीरा को भी light में ले आएँ?"
   ],
   "last_line": [
     "Reel Raghav",
-    "Close-up. The ferry pulls away. Rex asks what you have left. What do you tell him?"
+    "Close-up. The ferry pulls away. Rex asks what you have left. What do you tell him?", "Close-up है। पीछे ferry छूट रही है। रेक्स पूछता है, अब तेरे पास बचा क्या? क्या बोलेगी?"
   ],
   "poster": [
     [
       "Mira Sen",
-      "My keys. My crew. And the last word."
+      "My keys. My crew. And the last word.", "मेरी चाबियाँ। मेरे लोग। और आख़िरी बात भी मेरी।"
     ],
     [
       "Mira Sen",
-      "Eighty rupees. Enough for the return ticket."
+      "Eighty rupees. Enough for the return ticket.", "अस्सी रुपये। वापसी का ticket तो आ जाएगा।"
     ]
   ]
 }

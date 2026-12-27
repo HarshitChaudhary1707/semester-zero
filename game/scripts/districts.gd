@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Region=preload("res://scripts/outer_region.gd")
 const XS := [0.0,48.0,96.0,144.0]
 const ZS := [-91.5,-48.0,-19.0]
 const CLINIC := Vector3(48,0,-21)
@@ -14,6 +15,9 @@ var water:MeshInstance3D
 
 
 static func name_at(p:Vector3)->String:
+	if p.x>=600: return "DEVGARH"
+	if p.x>=402: return "KAAL RIDGE"
+	if p.x>=203: return "JHEELPUR"
 	if p.x<21: return "CAMPUS"
 	if p.x<73: return "OLD MARKET"
 	if p.x<122: return "NEON STRIP"
@@ -36,6 +40,8 @@ func build(street:Node3D)->void:
 	riverfront()
 	police_post()
 	street_furniture()
+	night_shift_stops()
+	Region.build(world,grid)
 
 func ground()->void:
 	world.box(Vector3(87,-.16,-48),Vector3(138,.30,127),"bbac92")
@@ -51,7 +57,8 @@ func ground()->void:
 	for z in [-110.5,13.5]:
 		world.collider_at(Vector3(108,1.8,z),Vector3(194,3.6,1),"wall")
 		world.box(Vector3(111,1.04,z),Vector3(190,2.08,.55),"ab967d")
-	world.collider_at(Vector3(203,2,-48),Vector3(1,4,126),"wall")
+	world.collider_at(Vector3(203,2,-69),Vector3(1,4,86),"wall")
+	world.collider_at(Vector3(203,2,2),Vector3(1,4,28),"wall")
 
 func panel(pos:Vector3,dims:Vector2,idx:int,angle:float)->void:
 	if world.storefronts.size()==4:
@@ -262,6 +269,11 @@ void fragment(){
 	world.part(boat,"box",Vector3(0,1.26,.5),Vector3(2.3,1.10,4.7),"d8c69e")
 	world.part(boat,"box",Vector3(0,1.55,.45),Vector3(2.32,.47,4.12),"526d72")
 	world.part(boat,"box",Vector3(0,1.92,.5),Vector3(2.8,.17,5.2),"436861")
+	# Four seeded, displaced rock shelves frame the river at the ends of the promenade.
+	world.visuals.create_rock_outcrop(world,Vector3(185,-.12,-105),Vector2(5.2,7.0),8301)
+	world.visuals.create_rock_outcrop(world,Vector3(198,-.12,-102),Vector2(6.8,5.8),8302)
+	world.visuals.create_rock_outcrop(world,Vector3(185,-.12,8.5),Vector2(5.8,6.5),8303)
+	world.visuals.create_rock_outcrop(world,Vector3(198,-.12,6.0),Vector2(6.6,5.6),8304)
 
 func police_post()->void:
 	world.box(Vector3(57.9,1.43,-13),Vector3(4.0,2.85,3.2),"d8c79e")
@@ -277,6 +289,19 @@ func police_post()->void:
 		for z in [-1.28,1.22]: world.part(world,"tube",p+Vector3(x,.45,z),Vector3(.81,.25,.81),"333236",Vector3(0,0,PI/2))
 	for i in 2: world.box(p+Vector3(-.3+i*.6,2.13,.1),Vector3(.55,.23,.22),"618bc7" if i else "d45662")
 	world.collider_at(p+Vector3(0,.82,0),Vector3(2.1,1.6,4.2),"patrol_car")
+
+func night_shift_stops()->void:
+	# Curbside booking board and covered cassette exchange beside their mission stops.
+	var board:=Vector3(100.5,0,-20.8)
+	for dx in [-.78,.78]:
+		world.box(board+Vector3(dx,1.15,0),Vector3(.09,2.3,.09),"43575a")
+	sign_face("AAKHRI LOCAL",board+Vector3(0,2.05,0),2.4,"2c5d57")
+	world.box(board+Vector3(0,.57,.3),Vector3(2.05,.16,.52),"bc976b")
+	var stall:=Vector3(51.8,0,-94.1)
+	world.box(stall+Vector3(0,.63,0),Vector3(1.65,1.24,.74),"68493c")
+	for i in 8:
+		world.box(stall+Vector3(-.66+.18*i,1.34,0),Vector3(.13,.26,.25),"dbc698" if i%2 else "5c7980")
+	sign_face("TAPE EXCHANGE",stall+Vector3(0,1.95,-.2),2.15,"724738")
 
 func animate(t:float)->void:
 	tower_reel.rotation.y=t*.35

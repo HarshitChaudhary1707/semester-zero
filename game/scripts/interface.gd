@@ -26,6 +26,7 @@ var ride_text: Label
 var rear_button: Button
 var looking_back:=false
 var horn_button: Button
+var jump_button:Button
 var brake_button: Button
 var braking := false
 var timer_text: Label
@@ -53,6 +54,7 @@ func clean(stop_voice:=true) -> void:
 		root.remove_child(n)
 		n.queue_free()
 	braking=false
+	jump_button=null
 	brake_button=null
 	horn_button=null
 	rear_button=null
@@ -306,6 +308,8 @@ func hud()->void:
 	action_btn=button(root,"INTERACT",game.interact,true)
 	place(action_btn,size.x-200,size.y-93,174,62)
 	if touch:
+		jump_button=button(root,"JUMP",game.request_jump)
+		place(jump_button,size.x-275,size.y-230,95,48)
 		rear_button=button(root,"LOOK BACK",func(): pass)
 		place(rear_button,size.x-168,size.y-230,142,48)
 		rear_button.visible=game.riding

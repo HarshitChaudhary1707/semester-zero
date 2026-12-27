@@ -2,7 +2,8 @@ extends SceneTree
 
 const TITLES := [
 	"Proxy Lag Gayi", "Pehli Salary", "Bazaar B-Side", "Wrong Frequency",
-	"Last Ferry Live", "Carbon Copy", "DJ Nahi Aaya", "Hero Entry", "Hisaab Barabar"
+	"Last Ferry Live", "Carbon Copy", "DJ Nahi Aaya", "Hero Entry", "Hisaab Barabar",
+	"Aakhri Local", "Gumshuda Awaaz", "Jheel Ka Signal", "Pahaad Par Relay"
 ]
 
 var game
@@ -24,7 +25,7 @@ func directory_contract() -> void:
 	for entry in entries:
 		titles.append(entry.title)
 		check(entry.start is Vector3 and not entry.location.is_empty(), entry.title + " has a place on the map")
-	check(titles == TITLES, "all nine playable missions appear in story and radio order")
+	check(titles == TITLES, "all thirteen playable missions appear in story and radio order")
 	check(entries[0].status == "Active" and entries[1].status == "Locked", "a fresh story begins with roll call and unlocks salary later")
 	check(entries[5].start == entries[8].start, "Carbon Copy and Hisaab Barabar share the motor stand")
 
@@ -87,7 +88,10 @@ func exercise_map() -> void:
 		check(false, "map view is present")
 		return
 	check(screen.selected == 5, "opening a map selects the active radio job")
-	check(root.get_visible_rect().encloses(screen.rows[-1].get_global_rect()), "the final mission row fits the viewport")
+	var scroll:ScrollContainer=screen.rows[-1].get_parent().get_parent()
+	scroll.ensure_control_visible(screen.rows[-1])
+	await process_frame
+	check(scroll.get_global_rect().intersects(screen.rows[-1].get_global_rect()), "last mission can be reached by scrolling")
 	check(screen.rows.size() == TITLES.size(), "directory has a selectable row for every mission")
 	var centers: PackedVector2Array = screen.map.pin_centers()
 	check(centers.size() == TITLES.size(), "map draws one numbered marker per mission")

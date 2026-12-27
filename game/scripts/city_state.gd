@@ -21,6 +21,11 @@ var sample:=0.0
 var recording:=false
 var crew_after:=false
 
+func next_job()->int:
+	for index in jobs.size():
+		if index not in done: return index
+	return -1
+
 func start(index:int)->bool:
 	if active>=0 or index<0 or index>=jobs.size() or index in done: return false
 	active=index
@@ -30,7 +35,7 @@ func start(index:int)->bool:
 
 func target()->Vector3:
 	var stop:Array=jobs[active].stops[step]
-	return Vector3(float(stop[1]),0,float(stop[2]))
+	return Vector3(float(stop[1]),float(stop[3]) if stop.size()>3 else 0.0,float(stop[2]))
 
 func objective_name()->String: return str(jobs[active].stops[step][0])
 

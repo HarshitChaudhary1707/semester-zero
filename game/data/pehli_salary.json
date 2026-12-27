@@ -6,41 +6,41 @@
   "offer_exchange": [
     [
       "Pappu Bhaiya",
-      "Mira! The radio crew's on air till lunch. One handi of biryani, four spoons, zero ad breaks. Basanti is at the clock-tower stand. Ride to my green awning and I'll strap it on."
+      "Mira! The radio crew's on air till lunch. One handi of biryani, four spoons, zero ad breaks. Basanti is at the clock-tower stand. Ride to my green awning and I'll strap it on.", "मीरा! Radio वाले lunch तक live हैं। एक हांडी बिरयानी, चार चम्मच, और ad break एक भी नहीं। बसंती clock tower के stand पे है। हरे शामियाने तक ले आ, हांडी मैं बाँध दूँगा।"
     ],
     [
       "Mira Sen",
-      "First paid gig. The biryani gets a seat before I do?"
+      "First paid gig. The biryani gets a seat before I do?", "पहली कमाई! और सीट मुझसे पहले बिरयानी को मिलेगी?"
     ]
   ],
   "pickup_exchange": [
     [
       "Pappu Bhaiya",
-      "Lid locked. Brake before the speed table. The raita travels separately for legal reasons."
+      "Lid locked. Brake before the speed table. The raita travels separately for legal reasons.", "ढक्कन कस दिया। Speed breaker से पहले brake लगाना। रायता अलग रखा है, बाद में कोई case ना कर दे।"
     ],
     [
       "Mira Sen",
-      "Copy. Slow at the bump. Lunch is live in five."
+      "Copy. Slow at the bump. Lunch is live in five.", "समझ गई। Bump पे आराम से। पाँच मिनट में lunch live!"
     ]
   ],
   "clean_exchange": [
     [
       "Campus Radio",
-      "Lid khola. Every layer still has its own pin code. Tip sent, Mira."
+      "Lid khola. Every layer still has its own pin code. Tip sent, Mira.", "ढक्कन खोला। हर परत का अपना अलग pin code है! मीरा, tip भेज दी।"
     ],
     [
       "Mira Sen",
-      "Basanti's first good review. I'm printing this."
+      "Basanti's first good review. I'm printing this.", "बसंती का पहला अच्छा review! इसका तो print निकालूँगी।"
     ]
   ],
   "rough_exchange": [
     [
       "Campus Radio",
-      "Rice aur masala have met already. Still hot! Fare sent."
+      "Rice aur masala have met already. Still hot! Fare sent.", "चावल और मसाला पहले ही मिल चुके हैं। गरम है अभी! पैसे भेज दिए।"
     ],
     [
       "Mira Sen",
-      "Agli baar speed table pe interview break lenge."
+      "Agli baar speed table pe interview break lenge.", "अगली बार speed breaker पे interview का break लेंगे।"
     ]
   ]
 }

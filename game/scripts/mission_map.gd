@@ -78,20 +78,27 @@ func build()->void:
 	next_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	var list:=VBoxContainer.new()
 	if wide: list.custom_minimum_size.x=clampf(ui.size.x*.31,325,410)
+	list.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	list.add_theme_constant_override("separation",8)
 	content.add_child(list)
 	ui.label(list,"MISSIONS   /   %d"%entries.size(),16,SOFT)
+	var scroll:=ScrollContainer.new()
+	scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus=true
+	list.add_child(scroll)
 	var grid:=GridContainer.new()
+	grid.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	grid.columns=1 if wide else 2
 	grid.add_theme_constant_override("h_separation",8)
 	grid.add_theme_constant_override("v_separation",6)
-	list.add_child(grid)
+	scroll.add_child(grid)
 	for i in entries.size(): add_row(grid,i)
 	var index:int=game.map_selection
 	if index<0 or index>=entries.size():
 		index=0
 		for i in entries.size():
-			if entries[i].status=="Active":
+			if entries[i].status in ["Active","Next"]:
 				index=i
 				break
 	select_mission(index)
