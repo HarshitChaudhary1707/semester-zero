@@ -19,6 +19,10 @@ var sidestep:=Vector3.ZERO
 var watch:=0.0
 var attention:=Vector3.ZERO
 var road_graph:AStar3D
+var stuck:=0.
+var avoidance:=Vector3.ZERO
+var dodge_left:=0.
+var attempts:=0
 
 func configure(street:Node3D,kind:String,points:PackedVector3Array,color:String)->void:
 	role=kind
@@ -143,6 +147,8 @@ func tick(dt:float,player_pos:Vector3,called:bool,_rider_speed:float,chase_targe
 		next_point=routed_point(target)
 	var aim:=(next_point-position).slide(Vector3.UP)
 	var desired:=aim.normalized()*pace if aim.length()>.28 else Vector3.ZERO
+	dodge_left=maxf(0,dodge_left-dt)
+	if dodge_left>0 and pace>0: desired=avoidance*minf(pace,2.6)
 	if stagger>0: desired*=.2
 	locomotion=locomotion.move_toward(desired,dt*12)
 	var planar:=locomotion
@@ -150,7 +156,28 @@ func tick(dt:float,player_pos:Vector3,called:bool,_rider_speed:float,chase_targe
 	velocity.x=planar.x+impulse.x
 	velocity.z=planar.z+impulse.z
 	velocity.y=-.5 if is_on_floor() else velocity.y-9.8*dt
+	var before:=position
 	move_and_slide()
+	if pace>0 and stagger<=0 and (position-before).slide(Vector3.UP).length()<dt*.26:
+		stuck+=dt
+	elif dodge_left<=0:
+		stuck=0
+		if get_real_velocity().length()>1: attempts=0
+	if stuck>.48:
+		stuck=0
+		attempts+=1
+		retarget=0
+		var forward:=(target-position).slide(Vector3.UP).normalized()
+		var side:=Vector3.UP.cross(forward)
+		if get_instance_id()%2==0: side=-side
+		if attempts>1 and not pursue and panic<=0:
+			stop_index=(stop_index+1)%route.size()
+			attempts=0
+		for escape in [side,-side,-forward]:
+			if escape.length_squared()>.5 and not test_move(global_transform,escape*.95):
+				avoidance=escape
+				dodge_left=.84
+				break
 	if desired.length_squared()>.1: rotation.y=lerp_angle(rotation.y,atan2(-desired.x,-desired.z),minf(1,dt*8))
 	if rig.visible:
 		phase+=get_real_velocity().slide(Vector3.UP).length()*dt*2.7

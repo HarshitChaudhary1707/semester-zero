@@ -11,5 +11,4 @@ https://godotengine.org/license/
 Barlow Condensed: Barlow-OFL.txt
 IBM Plex Mono: Plex-OFL.txt
 
-Hisaab Barabar dialogue was rendered with Kokoro-82M Hindi voices.
-https://huggingface.co/hexgrad/Kokoro-82M
+Hindi and Hinglish character dialogue was synthesized with Sarvam Bulbul v3.

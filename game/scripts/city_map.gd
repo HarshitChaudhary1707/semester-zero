@@ -3,6 +3,7 @@ extends Control
 signal mission_pressed(index:int)
 
 const MONO:=preload("res://art/type/Mono.ttf")
+const Region=preload("res://scripts/outer_region.gd")
 const PIN_RADIUS:=15.0
 var entries:Array=[]
 var selected:=-1
@@ -23,24 +24,44 @@ func point(v:Vector3)->Vector2:
 	return pad+Vector2(across,(v.z+113)/131.)*(size-pad*2)
 
 func road(x:float,z:float,xx:float,zz:float)->void:
-	draw_line(point(Vector3(x,0,z)),point(Vector3(xx,0,zz)),Color("#797482"),5 if full else 2.2,true)
+	var a:=point(Vector3(x,0,z))
+	var b:=point(Vector3(xx,0,zz))
+	draw_line(a,b,Color("#425b63"),9,true)
+	draw_line(a,b,Color("#8ba6a6"),5,true)
 
 func _draw()->void:
 	if game==null: return
-	draw_rect(Rect2(Vector2.ZERO,size),Color("#201a27f4"))
+	draw_rect(Rect2(Vector2.ZERO,size),Color("#102329f4"))
+	for i in range(0,int(size.x),32): draw_line(Vector2(i,0),Vector2(i,size.y),Color("22343c"),.65)
+	for i in range(0,int(size.y),32): draw_line(Vector2(0,i),Vector2(size.x,i),Color("22343c"),.65)
 	var river_x:=point(Vector3(157,0,0)).x
 	draw_rect(Rect2(river_x,0,point(Vector3(179,0,0)).x-river_x,size.y),Color("#366268"))
 	for x:float in [0.,48.,96.,144.]: road(x,-106,x,10)
 	for z:float in [-91.5,-48.,-19.]: road(0,z,145,z)
 	road(145,-48,186,-48)
 	road(186,-48,186,-19)
-	road(186,-19,748,-19)
-	for x in [346,694]:
-		var lake:=point(Vector3(x,0,-76))
-		var radius:=point(Vector3(x+25,0,-76)).x-lake.x
-		draw_set_transform(lake,0,Vector2(1,(point(Vector3(x,0,-58)).y-lake.y)/radius))
-		draw_circle(Vector2.ZERO,radius,Color("#468697"))
-		draw_set_transform(Vector2.ZERO)
+	for i in 7:
+		var x:=426.0+i*24
+		var tip:=point(Vector3(x,0,-85-12*sin(i)))
+		draw_colored_polygon(PackedVector2Array([tip,point(Vector3(x-27,0,-27)),point(Vector3(x+27,0,-27))]),Color("#51554c"))
+	for b in Region.Streets.BLOCKS:
+		var lo:=point(Vector3(b[0]-b[2]*.5,0,b[1]-b[3]*.5))
+		var hi:=point(Vector3(b[0]+b[2]*.5,0,b[1]+b[3]*.5))
+		draw_rect(Rect2(lo,hi-lo),Color("#ab795a") if b[0]<400 else Color("#657984"))
+	road(186,-19,402,-19)
+	for x in range(402,594,8): road(x,Region.road_z(x),x+8,Region.road_z(x+8))
+	road(594,-19,760,-19)
+	road(511,Region.road_z(511),511,-28)
+	for lane in Region.Streets.LANES: road(lane[0],lane[1],lane[2],lane[3])
+	for guard in game.combat.guards:
+		if guard.hp>0: draw_circle(point(guard.body.position),3,Color("#ff5854"))
+	for lake:Vector2 in Region.LAKES:
+		var polygon:=PackedVector2Array()
+		for j in 48:
+			var edge:=Region.shoreline(lake,TAU*j/48)
+			polygon.append(point(Vector3(edge.x,0,edge.y)))
+		draw_colored_polygon(polygon,Color("#468697"))
+	draw_line(point(Vector3(656,0,-98)),point(Vector3(726,0,-98)),Color("#b9b2a0"),4)
 	if full:
 		for region in [[277,"Jheelpur"],[511,"Kaal Ridge"],[674,"Devgarh"]]:
 			var label_x:=point(Vector3(region[0],0,-19)).x
@@ -50,7 +71,7 @@ func _draw()->void:
 		for row in [[-103.,8.],[-70.,25.],[-33.5,12.],[-3.,16.]]:
 			var lo:=point(Vector3(block[0]-block[1]*.5,0,row[0]-row[1]*.5))
 			var hi:=point(Vector3(block[0]+block[1]*.5,0,row[0]+row[1]*.5))
-			draw_rect(Rect2(lo,hi-lo),Color("#514452"))
+			draw_rect(Rect2(lo,hi-lo),Color("#41565b"))
 	if not game.on_basanti():
 		var bike:=point(game.street.scooter.position)
 		draw_rect(Rect2(bike-Vector2(3,3),Vector2(6,6)),Color("#4fd0c5"))
@@ -69,11 +90,9 @@ func _draw()->void:
 				draw_line(prev,point(node),Color("#b19455"),1.5)
 				prev=point(node)
 			draw_line(prev,a,Color("#b19455"),1.5)
-	for npc in game.life.officers: draw_circle(point(npc.position),3.5 if full else 2.6,Color("#80b6f3"))
 	if game.pursuit.running:
-		for i in 2:
-			var at:=point(game.pursuit.units[i].body.position)
-			draw_rect(Rect2(at-Vector2(3.5,3.5),Vector2(7,7)),Color("#6bbffa") if i==0 else Color("#e86777"))
+		var rival:=point(game.pursuit.units[1].body.position)
+		draw_rect(Rect2(rival-Vector2(3.5,3.5),Vector2(7,7)),Color("#e86777"))
 	if game.showdown.active() and game.showdown.motu.visible:
 		var at:=point(game.showdown.motu.position)
 		draw_rect(Rect2(at-Vector2(3,3),Vector2(6,6)),Color("#ec7183"))
@@ -87,17 +106,18 @@ func _draw()->void:
 	var side:=dir.orthogonal()
 	draw_colored_polygon(PackedVector2Array([pos+dir*7,pos-dir*4+side*4,pos-dir*4-side*4]),Color("#fff2d8"))
 	if full:
-		for district in [[80,"NOVA NAGAR"]]:
+		for district in [[15,"Campus"],[80,"Nova Nagar"],[167,"Riverside"]]:
 			var x:=point(Vector3(district[0],0,0)).x
 			draw_string(MONO,Vector2(x-51,20),district[1],HORIZONTAL_ALIGNMENT_CENTER,102,13,Color("#d2bda9"))
 		draw_pins()
 
 static func status_color(status:String)->Color:
 	match status:
-		"Active","Next": return Color("#f6bb48")
+		"Visit": return Color("#69dfcc")
+		"Active","Tracked": return Color("#f6bb48")
 		"Completed": return Color("#8bd1b2")
 		"Locked": return Color("#b3a7b4")
-		_: return Color("#f2dec5")
+		_: return Color("#ffacd8")
 
 # Keep the map coordinate exact. Offset badges around nearby or shared starts.
 func pin_centers()->PackedVector2Array:
@@ -124,17 +144,20 @@ func pin_centers()->PackedVector2Array:
 		centers.append(chosen)
 	return centers
 
+func pin_color(item:Dictionary)->Color:
+	return item.get("tint",status_color(item.status)) if item.status=="Available" else status_color(item.status)
+
 func draw_pins()->void:
 	var centers:=pin_centers()
 	for i in entries.size():
 		var anchor:=point(entries[i].start)
-		var tint:=status_color(entries[i].status)
+		var tint:=pin_color(entries[i])
 		draw_line(anchor,centers[i],tint,1.6,true)
 		draw_circle(anchor,2.8,tint,true,-1,true)
 	for i in centers.size():
-		var tint:=status_color(entries[i].status)
+		var tint:=pin_color(entries[i])
 		var center:=centers[i]
-		draw_circle(center,PIN_RADIUS,Color("#241c27"),true,-1,true)
+		draw_circle(center,PIN_RADIUS,Color("#0b1821"),true,-1,true)
 		draw_arc(center,PIN_RADIUS-1,0,TAU,32,tint,2,true)
 		if i==selected:
 			draw_circle(center,PIN_RADIUS-2,Color("#f6bb48"),true,-1,true)

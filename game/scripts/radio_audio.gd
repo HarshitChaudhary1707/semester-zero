@@ -10,6 +10,12 @@ var lines:Array[AudioStream]=[]
 var turn_indices:Array[int]=[]
 var pause_between:=Timer.new()
 var muted:=false
+var level:=100
+var sensitivity:=100
+var show_map:=true
+var rotate_map:=true
+var speech:=100
+var music_gain:=100
 var music_level:=-13.0
 
 func _ready()->void:
@@ -24,14 +30,39 @@ func _ready()->void:
 	pause_between.timeout.connect(next_line)
 	voice.finished.connect(line_ended)
 	var cfg:=ConfigFile.new()
-	if cfg.load(PREFS)==OK: muted=cfg.get_value("audio","muted",false)
-	AudioServer.set_bus_mute(0,muted)
+	if cfg.load(PREFS)==OK:
+		muted=cfg.get_value("audio","muted",false)
+		level=cfg.get_value("audio","level",100)
+		sensitivity=cfg.get_value("view","speed",100)
+		show_map=cfg.get_value("view","map",true)
+		rotate_map=cfg.get_value("view","rotate",true)
+		speech=cfg.get_value("audio","speech",100)
+		music_gain=cfg.get_value("audio","music_gain",100)
+	apply_mix()
+
+func apply_mix()->void:
+	AudioServer.set_bus_volume_db(0,linear_to_db(maxi(1,level)*.01))
+	AudioServer.set_bus_mute(0,muted or level==0)
+	voice.volume_db=-1+linear_to_db(maxf(.00001,speech*.01))
+	music.volume_db=mix_target()
+
+func mix_target()->float:
+	return music_level+linear_to_db(maxf(.00001,music_gain*.01))-(5 if voice.playing and speech>0 else 0)
 
 func toggle()->void:
 	muted=not muted
-	AudioServer.set_bus_mute(0,muted)
+	store_preferences()
+
+func store_preferences()->void:
+	apply_mix()
 	var cfg:=ConfigFile.new()
 	cfg.set_value("audio","muted",muted)
+	cfg.set_value("audio","level",level)
+	cfg.set_value("view","speed",sensitivity)
+	cfg.set_value("view","map",show_map)
+	cfg.set_value("view","rotate",rotate_map)
+	cfg.set_value("audio","speech",speech)
+	cfg.set_value("audio","music_gain",music_gain)
 	cfg.save(PREFS)
 
 func stop_lines()->void:
@@ -69,11 +100,11 @@ func score(level:float,restart:=false)->void:
 		music.stream=track
 		music.play()
 	music_level=level
-	music.volume_db=level-5 if voice.playing else level
+	music.volume_db=mix_target()
 
 func _process(dt:float)->void:
 	if music.playing:
-		music.volume_db=move_toward(music.volume_db,music_level-5 if voice.playing else music_level,dt*20)
+		music.volume_db=move_toward(music.volume_db,mix_target(),dt*20)
 
 func sting(track:AudioStream)->void:
 	cue.stream=track

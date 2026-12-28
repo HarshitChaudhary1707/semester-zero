@@ -19,6 +19,7 @@ var camera := Camera3D.new()
 var marker := Node3D.new()
 var mission: Dictionary
 var city:=CityState.new()
+var money:=preload("res://scripts/wallet.gd").new()
 var life:=CityLife.new()
 var motors:=preload("res://scripts/motor_pool.gd").new()
 var pursuit:=preload("res://scripts/pursuit.gd").new()
@@ -29,12 +30,16 @@ var board_page:=0
 var event_id:=""
 const Region=preload("res://scripts/outer_region.gd")
 var jump_requested:=false
+var combat:=preload("res://scripts/roadblock.gd").new()
+var landing:=0.0
 var stamina:=100.0
 var winded:=false
 var dash_left:=0.0
 var dash_dir:=Vector3.ZERO
 var mode := "title"
 var delivery := Delivery.new()
+var driver_brake:=false
+var camera_kick:=0.
 var steering := 0.0
 var lean := 0.0
 var horizontal := Vector3.ZERO
@@ -64,10 +69,25 @@ var outcome := ""
 var last_control := ""
 var map_from_phone:=false
 var map_selection:=-1
+var map_places:=false
+var waypoint:=-1
+var job_sites:Array[Node3D]=[]
+const PLACES:=[
+	["Seva Clinic",Vector3(48,0,-21),"Old Market","FIRST AID","Restore health at the clinic."],
+	["Pappu’s Kitchen",Delivery.KITCHEN,"Campus","CHAI BREAK","Stop for chai and recover stamina."],
+	["Sunset Bench",Districts.BENCH,"Riverside","SIT AND LISTEN","Rest by the ferry landing."],
+	["Motor Stand",Vector3(48,0,-54),"Old Market","BROWSE JOBS","Meet the drivers and choose a job."],
+	["Ferry FM",Districts.STAGE,"Riverside","OPEN STORY MAP","Choose a story from Mira’s map."],
+	["Ghat Bazaar",Vector3(277,0,-19),"Jheelpur","CALL BASANTI","Bring your scooter to the bazaar."],
+	["Relay Lookout",Vector3(511,24,-24),"Kaal Ridge","TAKE A SELFIE","Open the camera at the summit."],
+	["Dev Tal",Vector3(694,0,-49),"Devgarh","TAKE A SELFIE","Photograph the reservoir or walk in for a swim."]
+]
 var radio:=preload("res://scripts/radio_audio.gd").new()
 var showdown:=preload("res://scripts/showdown.gd").new()
+var premiere:=preload("res://scripts/premiere.gd").new()
 var film:=preload("res://scripts/film_set.gd").new()
 var broadcast:=preload("res://scripts/broadcast.gd").new()
+var engine_sound:=preload("res://scripts/motor_sound.gd").new()
 var audio_player := AudioStreamPlayer.new()
 
 func _ready()->void:
@@ -104,6 +124,7 @@ func _ready()->void:
 	floor_body.position=Vector3(95,-0.25,-49)
 	add_child(life)
 	life.setup(self)
+	build_sites()
 	motors.setup(self)
 	pursuit.setup(self)
 	player.position=Vector3(0,0,4)
@@ -114,8 +135,12 @@ func _ready()->void:
 	add_child(marker)
 	for i in range(2):
 		street.part(marker,"cone",Vector3(0,i*0.45,0),Vector3(0.78,0.72,0.78),"ffce49",Vector3(0,0,PI))
+	add_child(engine_sound)
+	engine_sound.setup(self)
 	add_child(audio_player)
 	add_child(radio)
+	add_child(combat)
+	combat.setup(self)
 	ui=UI.new()
 	add_child(ui)
 	add_child(broadcast)
@@ -124,6 +149,8 @@ func _ready()->void:
 	film.setup(self)
 	add_child(showdown)
 	showdown.setup(self)
+	add_child(premiere)
+	premiere.setup(self)
 	camera_update(1.0)
 	get_viewport().size_changed.connect(resized)
 	resized()
@@ -139,6 +166,8 @@ func resized()->void:
 		"run": ui.hud()
 		"brief": brief()
 		"phone": phone()
+		"local_jobs": local_jobs()
+		"settings": settings()
 		"controls": controls()
 		"kabir": meet_kabir()
 		"kabir_reply": kabir_reply()
@@ -151,9 +180,16 @@ func resized()->void:
 		"replay": confirm_replay()
 		"offer": salary_offer()
 		"payment": payment_receipt()
+		"wallet": money.open(self)
 		"extras": extras()
 		"board": city_board(board_page)
 		"field_scene": field_scene()
+		"ferry_cue","lake_sync": challenge.layout()
+		"tape_edit": open_tape()
+		"premiere_show": premiere.stage.draw_panel()
+		"premiere_credits": premiere.stage.credits_view()
+		"premiere_choice": premiere.stage.choice()
+		"premiere_retry": premiere.retry_view()
 		"job_offer": job_offer(selected_job)
 		"city_event": event_dialog()
 		"crew_deal": crew_dialog()
@@ -173,7 +209,7 @@ func resized()->void:
 
 func title()->void:
 	mode="title"
-	ui.title(FileAccess.file_exists(save_path))
+	ui.title()
 
 func start_game()->void:
 	chime(340)
@@ -192,10 +228,11 @@ func brief()->void:
 func controls()->void:
 	if mode!="controls": last_control=mode
 	mode="controls"
-	ui.dialog("FIELD NOTES   /   CONTROLS","GETTING AROUND","Move with WASD or the arrow keys. Hold Shift to run. Press J to jump. Walk into either regional lake to swim. Drag to look around. E talks, boards Basanti, or drives a nearby auto or sedan. H sounds the horn. M opens the mission map. P opens your phone and pauses the clock.",[["BACK",controls_back]],"Touch · Use the left stick to move, drag the right side to look and tap the gold action button. On Basanti, ease into turns. Hold Space or BRAKE to stop for pickup and handoff.")
+	ui.dialog("FIELD NOTES   /   CONTROLS","GETTING AROUND","Move with WASD or the arrow keys. Hold Shift to run. Press Space to jump or Q to dash. In Raasta Saaf, face enemies and press F to fire. Walk into either regional lake to swim. Drag to look around. E talks, boards Basanti, or drives a nearby auto or sedan. H sounds the horn. M opens the mission map. B opens the wallet. P or Esc pauses the game.",[["BACK",controls_back]],"Touch · Use the left stick to move, drag the right side to look and tap the gold action button. On Basanti, ease into turns. Hold Space or BRAKE to stop for pickup and handoff.")
 
 func controls_back()->void:
 	if last_control=="title": title()
+	elif last_control=="settings": settings()
 	else: phone()
 
 func release_touches()->void:
@@ -206,6 +243,9 @@ func release_touches()->void:
 
 func resume_run()->void:
 	mode="run"
+	refresh_sites()
+	premiere.sync()
+	combat.sync()
 	street.city_light(city_mode)
 	broadcast.sync_show()
 	film.sync_set()
@@ -216,33 +256,22 @@ func resume_run()->void:
 	save_run()
 	if showdown.active() and not showdown.failed.is_empty(): showdown.card(showdown.failed)
 
+const PauseMenu=preload("res://scripts/pause_menu.gd")
+
+var settings_from_title:=false
+
+func settings_back()->void:
+	if settings_from_title: title()
+	else: phone()
+
+func settings()->void:
+	if mode not in ["settings","controls"]: settings_from_title=mode=="title"
+	mode="settings"
+	PauseMenu.open(self,true)
+
 func phone()->void:
 	mode="phone"
-	if city_mode:
-		var entries:Array=[["BACK TO THE CITY",resume_run],["RADIO JOBS",city_board],["CITY MAP",route_map]]
-		if city.active<0: entries.append(["RETURN TO STORY",return_to_story])
-		var memo:=""
-		if city.rex_verdict=="refund": memo="   ·   Refund list signed"
-		elif city.rex_verdict=="onair": memo="   ·   Rex interview archived"
-		ui.dialog("MIRA'S PHONE   /   NOVA NAGAR","CITY DESK","",entries,"Wallet ₹%d   ·   %d / %d jobs finished"%[wallet(),city.done.size(),city.jobs.size()]+memo,[["Campus Radio","The desk is open. Pick up a field assignment or take Basanti around the city."]])
-		return
-	var actions:Array=[["BACK TO CAMPUS",resume_run],["CITY MAP",route_map],["RADIO JOBS / FREE ROAM",enter_city]]
-	var speaker: String = "Kabir Sethi"
-	var line:String=mission.brief_exchange[0][1]
-	if finished:
-		if delivery.available():
-			actions.insert(1,["NEW JOB  /  PEHLI SALARY",salary_offer])
-			speaker="Pappu Bhaiya"
-			line="Delivery khali hai. First shift logi, Mira?"
-		elif delivery.active():
-			speaker="Pappu Bhaiya"
-			line=destination_name().capitalize()+". That's your next stop."
-		else:
-			actions.insert(1,["PAYMENT RECEIPT",payment_receipt])
-			speaker="Campus Radio"
-			line="Lunch arrived. Check your first payment."
-		if not delivery.active(): actions.append(["FREE ROAM EXTRAS",extras])
-	ui.dialog("MIRA'S PHONE   /   CLOCK PAUSED","CAMPUS GROUP","",actions,"Wallet ₹%d   /   Debt ₹2,00,000\nAttendance %d%%    Aura %+d    Kabir trust %+d"%[wallet(),attendance,aura,trust],[[speaker,line]])
+	PauseMenu.open(self,false)
 
 func wallet()->int:
 	return int(mission.cash)+delivery.earnings()+city.earned()
@@ -267,7 +296,7 @@ func mission_directory()->Array[Dictionary]:
 		salary_hint="Return to Story to resume the delivery." if city_mode else destination_name().capitalize()
 	elif finished:
 		salary_status="Available"
-		salary_hint="Take Pappu’s shift from the Campus Group on Mira’s phone."
+		salary_hint="Pause and choose Pehli Salary to take the shift."
 
 	var entries:Array[Dictionary]=[
 		{"title":mission.title,"start":Vector3(0,0,4),"location":"Hostel B","status":roll_status,"next":roll_hint},
@@ -276,21 +305,18 @@ func mission_directory()->Array[Dictionary]:
 	var locations:=["Masala Chowk spice bell","Violet Arcade reel pickup","Old Market radio desk","Nagar Motor Stand","Violet Arcade receiver","Riverside film set","Nagar Motor Stand"]
 	for index in city.jobs.size():
 		var job:Dictionary=city.jobs[index]
-		var first:Array=job.stops[0]
-		var start:=Vector3(float(first[1]),0,float(first[2]))
-		# This timed job places Mira on Basanti at the desk before its first relay.
-		if index==2: start=Districts.MARKET
+		var start:=start_point(index)
 		var status:="Available"
-		var hint:="Accept from Radio Jobs in Explore City."
+		var hint:="₹%d   •   %s"%[job.pay,job.speaker]
 		if index in city.done:
 			status="Completed"
 			hint="Field fee received · ₹%d"%job.pay
 		elif city.active==index:
 			status="Active"
 			hint=destination_name().capitalize()
-		elif city_mode and city.active<0 and index==city.next_job():
-			status="Next"
-			hint="Take this assignment from the radio desk or Mira’s phone."
+		elif city_mode and city.active<0 and index==waypoint:
+			status="Tracked"
+			hint="Follow the gold route, then interact to hear the offer."
 		elif city.active>=0:
 			status="Locked"
 			hint="Finish or withdraw from the current radio job."
@@ -299,19 +325,20 @@ func mission_directory()->Array[Dictionary]:
 
 func extras()->void:
 	mode="extras"
-	ui.dialog("PHONE   /   FREE ROAM","CAMPUS EXTRAS","Your camera roll and Basanti's old service log.",[["SELFIE CAMERA",selfie],["CHEAT DIALER",dialer],["CONTROLS",controls],["REPLAY DAY",confirm_replay],["BACK",phone]])
+	ui.dialog("PHONE   /   FREE ROAM","CAMPUS EXTRAS","Your camera roll and Basanti's old service log.",[["SELFIE CAMERA",selfie],["CHEAT DIALER",dialer],["CONTROLS",controls],["RESTART STORY",confirm_replay],["BACK",phone]])
 
 func has_target()->bool:
-	return (city.active>=0 or city.next_job()>=0) if city_mode else (not finished or delivery.stage!=Delivery.Stage.PAID or city.next_job()>=0)
+	return (city.active>=0 or waypoint>=0) if city_mode else (not finished or delivery.stage!=Delivery.Stage.PAID)
 
 func objective()->Vector3:
 	if city_mode:
-		if city.active<0: return Districts.MARKET
+		if city.active<0: return waypoint_pos()
+		if premiere.active(): return premiere.target()
 		if city.jobs[city.active].get("requires_auto",false) and not field_vehicle_ready(): return motors.cars.rank_auto.body.position
 		if showdown.active(): return showdown.target()
 		if city.active==city.FILM: return film.target()
 		if city.active==2 and (not riding or not motors.selected.is_empty()): return street.scooter.position
-		return city.target()
+		return city.route_point()
 	if finished and delivery.stage==Delivery.Stage.PAID: return Delivery.RADIO
 	if delivery.active():
 		if not on_basanti(): return street.scooter.position
@@ -321,12 +348,12 @@ func objective()->Vector3:
 func destination_name()->String:
 	if city_mode:
 		if city.active<0:
-			var next:=city.next_job()
-			return "RADIO DESK • "+str(city.jobs[next].title).to_upper() if next>=0 else "FREE ROAM"
+			return waypoint_name()
+		if premiere.active(): return premiere.label()
 		if city.jobs[city.active].get("requires_auto",false) and not field_vehicle_ready(): return "BOARD AN AUTO"
 		if showdown.active(): return showdown.objective()
 		if city.active==2 and (not riding or not motors.selected.is_empty()): return "BOARD BASANTI"
-		return city.objective_name()
+		return city.route_label()
 	if finished and delivery.available(): return "PAPPU’S NEXT SHIFT"
 	if finished and delivery.stage==Delivery.Stage.PAID: return "CAMPUS RADIO • NEXT JOB"
 	if not delivery.active(): return "CLOCK TOWER"
@@ -336,7 +363,8 @@ func destination_name()->String:
 func route_map()->void:
 	if mode!="map":
 		map_from_phone=mode=="phone"
-		map_selection=-1
+		map_places=waypoint>=city.jobs.size()
+		map_selection=waypoint-city.jobs.size() if map_places else (waypoint+2 if waypoint>=0 else -1)
 	mode="map"
 	MissionMap.open(self)
 
@@ -370,6 +398,8 @@ func delivery_stop()->void:
 		return
 	if delivery.carrying():
 		if delivery.complete(riding):
+			delivery.paid_after=city.done.size()
+			money.paid(self,delivery.earnings(),delivery.details.title)
 			stop_motion()
 			street.pot.hide()
 			save_run()
@@ -388,9 +418,10 @@ func pickup_dialog()->void:
 func payment_receipt()->void:
 	mode="payment"
 	var tip:=delivery.earnings()-int(delivery.details.fare)
-	ui.dialog("CAMPUS RADIO   /   PAID","FIRST PAYMENT","",[["NEXT RADIO ASSIGNMENT",next_radio_offer],["BACK TO CAMPUS",resume_run],["OPEN WALLET",phone]],"Delivery ₹%d  +  tip ₹%d  =  ₹%d received\nWallet ₹%d → ₹%d   ·   Biryani %d%% intact"%[delivery.details.fare,tip,delivery.earnings(),wallet()-delivery.earnings(),wallet(),floori(delivery.condition)],delivery.details.clean_exchange if tip>0 else delivery.details.rough_exchange)
+	ui.dialog("CAMPUS RADIO   /   PAID","FIRST PAYMENT","",[["CHOOSE CITY JOB",choose_city_job],["BACK TO CAMPUS",resume_run],["OPEN WALLET",money.open.bind(self)]],"Delivery ₹%d  +  tip ₹%d  =  ₹%d received\nWallet %s   ·   Biryani %d%% intact"%[delivery.details.fare,tip,delivery.earnings(),money.format_cash(wallet()),floori(delivery.condition)],delivery.details.clean_exchange if tip>0 else delivery.details.rough_exchange)
 
 func stop_motion()->void:
+	driver_brake=false
 	speed=0.0
 	steering=0.0
 	lean=0.0
@@ -480,11 +511,11 @@ func receipt()->void:
 		exchange.append(["Mira Sen",reply])
 		exchange.append(["Prof. Iyer",str(mission[outcome])])
 	if tiffin: exchange.append(["Kabir Sethi",str(mission.friend)])
-	ui.dialog("DAY 01   /   MISSION RECEIPT",heading,"",[["NEXT JOB  /  PEHLI SALARY",salary_offer],["EXPLORE CAMPUS",resume_run],["REPLAY DAY",confirm_replay]],"Attendance 32%% → %d%%   /   Aura %+d   /   Kabir trust %+d"%[attendance,aura,trust],exchange)
+	ui.dialog("ROLL CALL   /   MISSION RECEIPT",heading,"",[["NEXT JOB  /  PEHLI SALARY",salary_offer],["EXPLORE CAMPUS",resume_run],["RESTART STORY",confirm_replay]],"Attendance 32%% → %d%%   /   Aura %+d   /   Kabir trust %+d"%[attendance,aura,trust],exchange)
 
 func confirm_replay()->void:
 	mode="replay"
-	ui.dialog("DAY 01   /   REPLAY","ANOTHER SHOT?","Restart at Hostel B with 32% attendance. This replaces the saved run.",[["RESTART DAY",reset_game],["KEEP THIS RUN",phone]])
+	ui.dialog("STORY   /   REPLAY","ANOTHER SHOT?","Restart at Hostel B with 32% attendance. This replaces the saved run.",[["RESTART STORY",reset_game],["KEEP THIS RUN",phone]])
 
 func reset_game()->void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
@@ -507,7 +538,17 @@ func vehicle_action()->String:
 	return "RIDE BASANTI" if near(street.scooter.position,3.5) else ""
 
 func action_name()->String:
-	if near(Districts.CLINIC,3.6) and city.health<100: return "FIRST AID"
+	if premiere.active() and premiere.action()!="": return premiere.action()
+	if city_mode and city.active<0:
+		if waypoint>=0 and near(waypoint_pos(),3.8):
+			if waypoint==city.jobs.size()+5 and riding: return vehicle_action()
+			return "HEAR OFFER" if waypoint<city.jobs.size() else PLACES[waypoint-city.jobs.size()][3]
+		var local:=nearby_jobs()
+		if not riding and not local.is_empty() and (near(start_point(local[0]),1.2) or vehicle_action().is_empty()): return "LOCAL JOBS"
+		if waypoint<0 and not riding and local.is_empty() and vehicle_action().is_empty():
+			var place:=nearby_place()
+			if place>=0: return PLACES[place][3]
+	if city.diversion!="clinic" and near(Districts.CLINIC,3.6) and city.health<100: return "FIRST AID"
 	if city_mode:
 		if showdown.active():
 			var action:=showdown.action()
@@ -518,7 +559,7 @@ func action_name()->String:
 		if city.active==city.CARBON_COPY and not motors.selected.is_empty():
 			if city.step==0 and near(city.target(),8): return "TAKE LEDGER"
 			if city.step==3 and near(city.target(),5): return "SHOW LEDGER"
-		if city.active>=0 and near(city.target(),4.0):
+		if city.active>=0 and city.diversion=="" and near(city.target(),4.0):
 			if city.jobs[city.active].has("scenes") and field_vehicle_ready() and field_terrain_ready():
 				return str(city.jobs[city.active].scenes[city.step].action)
 			if city.active==city.FEST and not riding: return "TUNE RECEIVER" if city.step==0 else "TAKE THE DECKS"
@@ -528,13 +569,13 @@ func action_name()->String:
 		if not riding and city.heat==0 and not city.crew_after and near(Districts.BENCH,3):
 			if player.position.distance_to(Districts.BENCH)<player.position.distance_to(street.scooter.position):
 				return "SIT AND LISTEN"
-		if city.active<0 and city.next_job()>=0 and near(Districts.MARKET,2.0): return "RADIO JOBS"
+		if city.active<0 and near(Districts.MARKET,2.0) and vehicle_action().is_empty(): return "STORY MAP"
 		var vehicle:=vehicle_action()
 		if not vehicle.is_empty(): return vehicle
-		if near(Districts.MARKET,4): return "RADIO JOBS"
+		if near(Districts.MARKET,4): return "STORY MAP"
 		return ""
 	if finished and delivery.available() and near(GATE,6): return "TAKE PAPPU’S CALL"
-	if finished and delivery.stage==Delivery.Stage.PAID and city.next_job()>=0 and near(Delivery.RADIO,4.5): return "NEXT RADIO JOB"
+	if finished and delivery.stage==Delivery.Stage.PAID and city.done.size()<city.jobs.size() and near(Delivery.RADIO,4.5): return "CHOOSE A JOB"
 	if not finished and near(GATE,6): return "ROLL CALL"
 	if not asked and not finished and near(street.kabir.position,4.8): return "TALK TO KABIR"
 	if delivery.active() and on_basanti() and near(objective(),4.5):
@@ -544,6 +585,25 @@ func action_name()->String:
 func interact()->void:
 	if mode!="run": return
 	var action:=action_name()
+	if premiere.active() and action!="" and action==premiere.action():
+		premiere.interact()
+		return
+	if city_mode and city.active<0:
+		if waypoint<0:
+			var place:=nearby_place()
+			if place>=0 and action==PLACES[place][3]:
+				visit_place(place)
+				return
+		if action=="LOCAL JOBS":
+			local_jobs()
+			return
+		if waypoint>=0 and near(waypoint_pos(),3.8) and not (waypoint==city.jobs.size()+5 and riding):
+			if riding and absf(speed)>2:
+				say("Brake to interact.")
+				return
+			if waypoint<city.jobs.size(): job_offer(waypoint)
+			else: visit_place(waypoint-city.jobs.size())
+			return
 	if city_mode and city.active>=0 and city.jobs[city.active].has("scenes") and action==city.jobs[city.active].scenes[city.step].action:
 		if riding and absf(speed)>2.0: say("Brake at the marker.")
 		else: field_scene()
@@ -564,7 +624,7 @@ func interact()->void:
 			city.health=100
 			say("Seva Clinic · Patched up. Health restored.")
 			save_run()
-		"RADIO JOBS": city_board()
+		"STORY MAP": city_board()
 		"SIT AND LISTEN":
 			stamina=100
 			play_field_sound(2)
@@ -572,7 +632,7 @@ func interact()->void:
 		"RECORD","TAKE REEL","GO LIVE","CUE STAGE": city_interact()
 		"LOAD BIRYANI","HAND OVER": delivery_stop()
 		"ROLL CALL": gate()
-		"NEXT RADIO JOB": next_radio_offer()
+		"CHOOSE A JOB": choose_city_job()
 		"TAKE PAPPU’S CALL": salary_offer()
 		"TALK TO KABIR": meet_kabir()
 		"GET OFF":
@@ -591,15 +651,17 @@ func interact()->void:
 					player.position+=offset
 					break
 			avatar.position=Vector3.ZERO
-		"RIDE BASANTI":
-			riding=true
-			rider_hull.disabled=false
-			stop_motion()
-			player.position=street.scooter.position
-			player.rotation.y=street.scooter.rotation.y
-			yaw=player.rotation.y
-			say("Basanti  ·  W accelerates. A / D steer." if not ui.touch else "Basanti  ·  Push up to accelerate. Slide sideways to steer.")
-			chime(210)
+		"RIDE BASANTI": board_basanti()
+
+func board_basanti()->void:
+	riding=true
+	rider_hull.disabled=false
+	stop_motion()
+	player.position=street.scooter.position
+	player.rotation.y=street.scooter.rotation.y
+	yaw=player.rotation.y
+	say("Basanti  ·  W accelerates. A / D steer." if not ui.touch else "Basanti  ·  Push up to accelerate. Slide sideways to steer.")
+	chime(210)
 
 func say(line:String)->void:
 	message=line
@@ -619,12 +681,12 @@ func chime(hz:float)->void:
 	audio_player.stream=wav
 	audio_player.play()
 
-func play_field_sound(stop:int)->void:
+func play_field_sound(stop:int,live_gap:=false)->void:
 	var wav:=AudioStreamWAV.new()
 	wav.format=AudioStreamWAV.FORMAT_8_BITS
 	wav.mix_rate=16000
 	var data:=PackedByteArray()
-	data.resize(32000 if stop in [2,3] else 15360)
+	data.resize(38400 if live_gap else (32000 if stop in [2,3] else 15360))
 	var chord:=[196.,246.94,293.66,392.]
 	var notes:=[523.25,659.25,783.99,1046.5]
 	for i in data.size():
@@ -633,7 +695,7 @@ func play_field_sound(stop:int)->void:
 		if stop==0:
 			amplitude=(sin(TAU*693*t)+.39*sin(TAU*1580*t)+.18*sin(TAU*2910*t))*exp(-t*5.3)
 		elif stop==3:
-			var phase:=fmod(t,.94)
+			var phase:=(t if t<1.2 else t-1.57) if live_gap else fmod(t,.94)
 			var envelope:=clampf(minf(phase*10,(.65-phase)*8),0,1)
 			amplitude=envelope*(sin(TAU*137*t)+.36*sin(TAU*275*t))
 		elif stop==2:
@@ -654,6 +716,29 @@ func play_field_sound(stop:int)->void:
 func _input(event:InputEvent)->void:
 	if ui==null: return
 	if event is InputEventKey and event.pressed and not event.echo:
+		if mode=="wallet":
+			if event.keycode in [KEY_B,KEY_ESCAPE,KEY_P]: money.back(self)
+			get_viewport().set_input_as_handled()
+			return
+		if mode=="run" and event.keycode==KEY_B:
+			money.open(self)
+			return
+		if mode=="premiere_credits":
+			if event.keycode in [KEY_ESCAPE,KEY_E,KEY_SPACE]: premiere.stage.settle()
+			get_viewport().set_input_as_handled()
+			return
+		if mode=="premiere_show":
+			premiere.stage.key(event.keycode)
+			get_viewport().set_input_as_handled()
+			return
+		if mode in ["ferry_cue","lake_sync"]:
+			challenge.key(event.keycode)
+			get_viewport().set_input_as_handled()
+			return
+		if mode=="tape_edit":
+			tape.key(event.keycode)
+			get_viewport().set_input_as_handled()
+			return
 		if mode=="live_set" and event.keycode in [KEY_E,KEY_SPACE]:
 			broadcast.tap()
 			get_viewport().set_input_as_handled()
@@ -669,6 +754,9 @@ func _input(event:InputEvent)->void:
 				if mode=="map": close_map()
 				elif mode=="run": phone()
 				elif mode=="phone": resume_run()
+				elif mode=="settings": settings_back()
+				elif mode=="local_jobs": resume_run()
+				elif mode=="controls": controls_back()
 				elif mode=="photo": resume_run()
 				return
 			KEY_M:
@@ -677,8 +765,9 @@ func _input(event:InputEvent)->void:
 				return
 			KEY_H: horn()
 			KEY_E: interact()
-			KEY_SPACE: dash()
-			KEY_J: request_jump()
+			KEY_SPACE: request_jump()
+			KEY_Q: dash()
+			KEY_F: combat.fire()
 	if mode!="run": return
 	var dims:=get_viewport().get_visible_rect().size
 	if event is InputEventScreenTouch:
@@ -706,8 +795,8 @@ func set_stick(pos:Vector2)->void:
 	stick=((pos-ui.joy.position-Vector2(66,66))/53.0).limit_length(1)
 	ui.knob.position=Vector2(43,43)+stick*39
 func look(delta:Vector2)->void:
-	yaw-=delta.x*0.004
-	pitch=clampf(pitch+delta.y*0.007,-1,1.7)
+	yaw-=delta.x*0.004*radio.sensitivity/100.
+	pitch=clampf(pitch+delta.y*0.007*radio.sensitivity/100.,-1,1.7)
 
 func request_jump()->void:
 	if mode=="run" and not riding and player.is_on_floor() and not Region.swimming(player.position):
@@ -743,7 +832,7 @@ func _physics_process(dt:float)->void:
 		elif dash_left>0:
 			dash_left=maxf(0,dash_left-dt)
 			horizontal=dash_dir*11.5
-		else: horizontal=horizontal.move_toward(desired,dt*32)
+		else: horizontal=horizontal.move_toward(desired,dt*(32 if player.is_on_floor() else 8))
 		stamina=clampf(stamina+(-4.2 if running and motion.length()>.2 else 9.0)*dt,0,100)
 		if horizontal.length()>.15:
 			player.rotation.y=lerp_angle(player.rotation.y,atan2(-horizontal.x,-horizontal.z),minf(1,dt*12))
@@ -753,10 +842,19 @@ func _physics_process(dt:float)->void:
 	player.velocity.x=horizontal.x
 	player.velocity.z=horizontal.z
 	player.velocity.y=-.5 if player.is_on_floor() else player.velocity.y-9.8*dt
-	if swim: player.velocity.y=clampf((Region.WATER_Y-.86-player.position.y)*5,-2,2)
+	if swim:
+		var depth_error:=Region.WATER_Y-.76+.065*sin(bob)-player.position.y
+		player.velocity.y=clampf(player.velocity.y+(32*depth_error-8*player.velocity.y)*dt,-3,3)
 	elif jump_requested and not riding and player.is_on_floor(): player.velocity.y=6.4
 	jump_requested=false
+	var fall_speed:=-player.velocity.y
 	player.move_and_slide()
+	landing=maxf(0,landing-dt*3.8)
+	if player.is_on_floor() and fall_speed>4 and not swim and not riding:
+		landing=1
+		if fall_speed>10:
+			hurt((fall_speed-10)*7)
+			if mode!="run": return
 	if riding and Region.lake_radius(player.position)<1.04 and Region.lake_radius(player.position)<Region.lake_radius(last_pos):
 		player.position=last_pos
 		speed=0
@@ -766,8 +864,10 @@ func _physics_process(dt:float)->void:
 		var contact:=player.get_slide_collision(index)
 		if absf(contact.get_normal().y)>.65: continue
 		var obstacle:=contact.get_collider() as Node
-		var impact:=maxf(0,-horizontal.dot(contact.get_normal()))
-		if obstacle and obstacle.is_in_group("traffic"): impact=maxf(impact,1.8)
+		var n:=contact.get_normal().slide(Vector3.UP).normalized()
+		var other:=contact.get_collider_velocity().slide(Vector3.UP).limit_length(22.)
+		var impact:=maxf(0.,-(horizontal-other).dot(n))
+		if riding: resolve_vehicle_contact(n,other)
 		if impact>1.1 and cooldown<=0:
 			if obstacle and obstacle.is_in_group("pedestrian"):
 				obstacle.startle(player.position,impact)
@@ -776,21 +876,50 @@ func _physics_process(dt:float)->void:
 			if riding and impact>4.0: hurt(minf(27,impact*1.8))
 			if mode!="run": return
 			bump("Mira  ·  Even the cow has right of way." if obstacle and obstacle.is_in_group("cow") else "Mira  ·  Okay. That sound stays off the radio.",impact)
-		horizontal=horizontal.slide(contact.get_normal())
+		if not riding: horizontal=horizontal.slide(n)
 	if not motors.selected.is_empty():
 		var body:AnimatableBody3D=motors.cars[motors.selected].body
 		body.position=player.position
-		body.rotation=Vector3(0,player.rotation.y,lean)
+		var normal:=player.transform.basis.transposed()*player.get_floor_normal() if player.is_on_floor() else Vector3.UP
+		var pitch_angle:=lerpf(body.rotation.x,atan2(normal.z,normal.y),minf(1,dt*11))
+		var bank:=lerp_angle(body.rotation.z,-atan2(normal.x,normal.y),1.-exp(-dt*10))
+		body.rotation=Vector3(pitch_angle,player.rotation.y,bank)
+		avatar.rotation=Vector3(pitch_angle,0,bank+body.get_node("RunningGear").shell.rotation.z)
 	elif riding:
 		street.scooter.position=player.position
 		var local_normal:=player.transform.basis.transposed()*player.get_floor_normal() if player.is_on_floor() else Vector3.UP
 		var incline:=lerpf(street.scooter.rotation.x,atan2(local_normal.z,local_normal.y),minf(1,dt*11))
 		street.scooter.rotation=Vector3(incline,player.rotation.y,lean)
-		street.roll_wheels(speed*dt,steering)
 		avatar.rotation.x=incline
 		avatar.rotation.z=lean
 	else: avatar.rotation=Vector3(-.85 if swim else 0.,0,0)
 	Cast.pose(avatar,stride,riding,lean)
+	if riding:
+		var torso:Node3D=avatar.get_node("Torso")
+		torso.rotation.y=steering*.54
+		torso.rotation.x=-.10-(.14 if driver_brake and speed>1 else .045*absf(speed)/14.)
+		for side in [-1,1]:
+			var arm:Node3D=torso.get_node("LeftArm" if side<0 else "RightArm")
+			arm.rotation.x+=side*steering*.49
+			arm.get_node("Forearm").rotation.x-=side*steering*.38
+	else: avatar.get_node("Torso").rotation.y=0
+	if not riding:
+		var airborne:=not player.is_on_floor() and not swim
+		var lift:=clampf(player.velocity.y/6.4,-1,1)
+		avatar.position.y+=.15 if swim else -.17*landing
+		avatar.get_node("Torso").rotation.x=-.16*minf(1,horizontal.length()/7)-landing*.32
+		for side:int in [-1,1]:
+			var leg:Node3D=avatar.get_node("LeftLeg" if side<0 else "RightLeg")
+			var arm:Node3D=avatar.get_node("Torso/LeftArm" if side<0 else "Torso/RightArm")
+			arm.rotation.z=side*(.9-.55*lift) if airborne else 0.
+			if airborne:
+				leg.rotation.x=.42+side*.46*lift
+				leg.get_node("Shin").rotation.x=-.7-.38*lift
+			elif swim: leg.rotation.x=side*.26*sin(street.time*6)
+			else:
+				leg.rotation.x+=landing*.53
+				leg.get_node("Shin").rotation.x-=landing*.94
+				arm.get_node("Forearm").rotation.x+=.75*absf(stride)
 	if swim:
 		var sweep:float=street.time*2.8
 		for side:int in [-1,1]:
@@ -798,6 +927,8 @@ func _physics_process(dt:float)->void:
 			arm.rotation.x=.8+side*sin(sweep)*1.15
 			arm.get_node("Forearm").rotation.x=.52+side*cos(sweep)*.38
 	if not motors.selected.is_empty(): avatar.get_node("Head/Helmet").hide()
+	combat.tick(dt)
+	if mode!="run": return
 	if city_mode: tick_job(dt)
 	if mode!="run": return
 	if not city_mode and not finished:
@@ -809,22 +940,22 @@ func _physics_process(dt:float)->void:
 	camera_update(dt)
 	message_left=maxf(0,message_left-dt)
 	ui.timer_text.text=("%02d s"%ceili(time_left)) if not finished and not city_mode else ""
-	if city_mode and city.active==2: ui.timer_text.text="%02d s"%ceili(city.remaining)
+	if city_mode and (city.active==2 or (city.diversion=="pass" and city.gate_index>0)): ui.timer_text.text="%02d s"%ceili(city.remaining)
 	if has_target():
 		ui.target_text.text="%s   ·   %d m"%[destination_name(),roundi(player.position.distance_to(objective()))]
-	else: ui.target_text.text="ATTENDANCE %d%%    WALLET ₹%d"%[attendance,wallet()]
+	elif city_mode: ui.target_text.text="M  •  CHOOSE A JOB OR PLACE" if not ui.touch else "TAP RADAR FOR JOBS & PLACES"
+	else: ui.target_text.text="ATTENDANCE %d%%"%attendance
 	ui.ride_text.visible=riding
 	if riding:
 		ui.ride_text.text="%s   %02d km/h"%["BASANTI" if motors.selected.is_empty() else motors.cars[motors.selected].spec.name,roundi(absf(speed)*3.6)]
 		if delivery.carrying() and not city_mode and on_basanti(): ui.ride_text.text+="   /   BIRYANI %d%%"%floori(delivery.condition)
 	if ui.jump_button: ui.jump_button.visible=not riding and not swim
-	if swim: ui.area_text.text="SWIMMING"
+
 	if ui.horn_button: ui.horn_button.visible=riding
 	if ui.rear_button: ui.rear_button.visible=riding
 	if ui.brake_button: ui.brake_button.text="BRAKE" if riding else "DASH"
-	ui.vitals.text="HP %d   /   STAMINA %d"%[ceili(city.health),ceili(stamina)]
-	ui.health_bar.size.x=ui.health_bar.get_meta("width")*city.health/100.0
-	ui.area_text.text="DAY 01   /   "+Districts.name_at(player.position)
+	ui.update_vitals(city.health,stamina,dt)
+	ui.area_text.text=("SWIMMING   /   " if swim else "")+Districts.name_at(player.position)
 	ui.notice.text="LOOP CREW   ·   RUN!" if city.crew_after else ""
 	if city.heat>0:
 		var status:="IN PURSUIT" if life.tracked else "SEARCH %ds"%ceili(city.search)
@@ -832,7 +963,14 @@ func _physics_process(dt:float)->void:
 	if pursuit.running:
 		ui.notice.text="PATROL CAR   %dm     REX’S MEN   %dm"%[roundi(player.position.distance_to(pursuit.units[0].body.position)),roundi(player.position.distance_to(pursuit.units[1].body.position))]
 		if pursuit.stopped>.3: ui.notice.text="PULL-OVER   %.1f s"%maxf(0,3.6-pursuit.stopped)
+	if premiere.active() and premiere.status()!="": ui.notice.text=premiere.status()
 	if showdown.active() and city.step in [1,2]: ui.notice.text=showdown.status()
+	if combat.active() and combat.alive()>0:
+		ui.notice.text="PARK TO FIGHT" if riding else ("RELOADING" if combat.rounds==0 else "F • FIRE   %d/8     GUARDS %d"%[combat.rounds,combat.alive()])
+	if city.diversion=="pass":
+		ui.notice.text="BEAT THE RED JEEP   /   FOLLOW GOLD" if riding else "FIND A VEHICLE"
+	if city.diversion=="clinic" and near(city.route_point(),9): ui.notice.text="BRAKE AT THE CLINIC"
+	if ui.fire_button: ui.fire_button.visible=combat.pistol.visible
 	if city_mode and city.recording: ui.target_text.text="RECORDING   %.1f / 2.0 s"%city.sample
 	ui.tip_text.text=message if message_left>0 else ("Deliver Kabir's tiffin to the tower." if tiffin and not finished and not city_mode else "")
 	var act:=action_name()
@@ -848,22 +986,41 @@ func drive(motion:Vector2,dt:float)->void:
 	var previous:=speed
 	var brake:bool=Input.is_key_pressed(KEY_SPACE) or ui.braking or brake_finger!=-1
 	var throttle:float=-motion.y
-	if brake: speed=move_toward(speed,0,dt*float(spec.get("brake",10.5)))
-	elif absf(throttle)<.05: speed=move_toward(speed,0,dt*(1.35+.025*speed*speed))
-	else:
-		var opposing:=throttle*speed<-.12
-		var limit:=float(spec.get("limit",13.5)) if throttle>0 else 3.0
-		speed=move_toward(speed,throttle*limit,dt*(9.3 if opposing else float(spec.get("accel",4.8))))
-	# Bicycle steering geometry. Steering angle tapers with speed and tyres
-	# shed lateral velocity gradually, so corners have an actual turning radius.
-	var max_angle:=lerpf(float(spec.get("turn",.55)),.19,clampf(absf(speed)/float(spec.get("limit",13.5)),0,1))
-	steering=move_toward(steering,-motion.x*max_angle,dt*1.65)
-	var yaw_rate:=speed*tan(steering)/float(spec.get("wheelbase",1.72))
+	var opposing:=throttle*speed<-.12
+	driver_brake=brake or opposing
+	var limit:=float(spec.get("limit",13.5))
+	var ratio:=clampf(absf(speed)/limit,0.,1.)
+	var grounded:=player.is_on_floor()
+	if grounded:
+		var normal:=player.get_floor_normal()
+		var slope:=normal.dot(-player.transform.basis.z)
+		if brake: speed=move_toward(speed,0,dt*float(spec.get("brake",10.5)))
+		elif absf(throttle)<.05:
+			speed=move_toward(speed,0,dt*(1.1+.024*speed*speed))
+			if absf(speed)>.3: speed+=dt*4.2*slope
+		else:
+			var torque:=float(spec.get("accel",4.8))*(1.13-.4*ratio*ratio)
+			var target:=throttle*(limit if throttle>0 else 3.6)
+			if opposing: target=0
+			var rate:=9.3 if opposing else maxf(1.8,torque+signf(throttle)*4.2*slope)
+			speed=move_toward(speed,target,dt*rate)
+	var angle:=lerpf(float(spec.get("turn",.55)),.19,ratio)
+	var steer_rate:=float(spec.get("response",2.05))
+	if absf(motion.x)<.05 or steering*motion.x>0: steer_rate*=1.44
+	steering=move_toward(steering,-motion.x*angle,dt*steer_rate)
+	var grip:=float(spec.get("grip",9.7))
+	if brake: grip*=.77
+	var max_yaw:=grip/maxf(1.,absf(speed))
+	var yaw_rate:=clampf(speed*tan(steering)/float(spec.get("wheelbase",1.72)),-max_yaw,max_yaw) if grounded else 0.
 	player.rotation.y+=yaw_rate*dt
 	var acceleration:=(speed-previous)/dt
 	var lateral:=speed*yaw_rate
-	lean=lerpf(lean,clampf(atan2(lateral,9.8),-.39,.39)*(1.0 if spec.is_empty() else .15),minf(1,dt*7))
-	horizontal=horizontal.lerp(-player.transform.basis.z*speed,1-exp(-dt*11))
+	lean=lerpf(lean,clampf(atan2(lateral,9.8),-.39,.39)*(1.0 if spec.is_empty() else -.13),1.-exp(-dt*8))
+	if grounded:
+		var forward:Vector3=-player.transform.basis.z
+		var right:Vector3=player.transform.basis.x
+		var slip:=horizontal.dot(right)*exp(-dt*lerpf(17.,grip,ratio))
+		horizontal=forward*speed+right*slip*minf(1.,absf(speed)*.7)
 	if delivery.carrying() and not city_mode and on_basanti():
 		var strain:=maxf(0,absf(lateral)-4.8)*.8+maxf(0,absf(acceleration)-8.5)*.8
 		if absf(player.position.z+51.8)<1.2: strain+=maxf(0,absf(speed)-6)*5.5
@@ -872,19 +1029,38 @@ func drive(motion:Vector2,dt:float)->void:
 	if absf(speed)>.35 and look_finger==-1 and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		yaw=lerp_angle(yaw,player.rotation.y,1-exp(-dt*3.2))
 
+func resolve_vehicle_contact(n:Vector3,other:Vector3)->void:
+	# Resolve the closing component in the other vehicle's frame. A scrape
+	# should preserve tangential speed even while damage is on cooldown.
+	var closing:float=-(horizontal-other).dot(n)
+	if closing<=0: return
+	var bounce:=.12 if closing>3. else 0.
+	horizontal+=n*closing*(1.+bounce)
+	var tangent:=horizontal.slide(n)
+	horizontal-=tangent.limit_length(.14*closing)
+	speed=clampf(horizontal.dot(-player.transform.basis.z),-3.6,18.)
+
 func bump(line:String,impact:float)->void:
 	cooldown=1.6
-	speed*=.26
+	if riding:
+		camera_kick=minf(.25,impact*.017)
+		if not motors.selected.is_empty():
+			motors.cars[motors.selected].body.get_node("RunningGear").bounce_v=-minf(1.,impact*.065)
 	if not city_mode and on_basanti(): delivery.jostle(minf(30,impact*2.7))
 	aura=maxi(-9,aura-1)
 	say(line)
-	chime(134)
+	if riding: engine_sound.impact(impact)
+	else: chime(134)
 
 func camera_update(dt:float)->void:
 	var rear:bool=riding and ui!=null and (Input.is_key_pressed(KEY_C) or ui.looking_back)
 	var angle:=player.rotation.y+PI if rear else yaw
 	var offset:=Vector3(0,2.9+pitch,4.95 if not riding else 5.9).rotated(Vector3.UP,angle)
 	if not motors.selected.is_empty(): offset*=1.28
+	var fast:=smoothstep(3.,18.,absf(speed)) if riding else 0.
+	camera.fov=lerpf(camera.fov,65.+fast*6.,1.-exp(-dt*4.))
+	camera_kick=move_toward(camera_kick,0,dt*.85)
+	offset.y+=fast*.28+camera_kick*sin(camera_kick*54.)
 	var dest:=player.position+offset
 	var focus:=player.position+Vector3.UP*1.35
 	var query:=PhysicsRayQueryParameters3D.create(focus,dest,1,[player.get_rid()])
@@ -892,11 +1068,11 @@ func camera_update(dt:float)->void:
 	if not hit.is_empty(): dest=hit.position+(focus-hit.position).normalized()*.25
 	camera.position=dest if rear!=rear_camera else camera.position.lerp(dest,minf(1,dt*9))
 	rear_camera=rear
-	camera.look_at(player.position+Vector3.UP*1.17-Vector3.BACK.rotated(Vector3.UP,angle)*1.25)
+	camera.look_at(player.position+Vector3.UP*1.17-Vector3.BACK.rotated(Vector3.UP,angle)*(1.25+fast*.92))
 
 func save_run()->void:
 	var cfg:=ConfigFile.new()
-	var snapshot:={"pos":player.position,"heading":player.rotation.y,"scooter":street.scooter.position,"scooter_heading":street.scooter.rotation.y,"riding":riding,"remaining":time_left,"tiffin":tiffin,"asked":asked,"finished":finished,"attendance":attendance,"aura":aura,"trust":trust,"outcome":outcome,"delivery":delivery.snapshot(),"city":city.snapshot(),"fleet":motors.snapshot(),"chase":pursuit.snapshot(),"showdown":showdown.snapshot(),"stamina":stamina,"winded":winded,"city_mode":city_mode,"story_anchor":story_anchor}
+	var snapshot:={"job_count":city.jobs.size(),"waypoint":waypoint,"pos":player.position,"heading":player.rotation.y,"scooter":street.scooter.position,"scooter_heading":street.scooter.rotation.y,"riding":riding,"remaining":time_left,"tiffin":tiffin,"asked":asked,"finished":finished,"attendance":attendance,"aura":aura,"trust":trust,"outcome":outcome,"delivery":delivery.snapshot(),"city":city.snapshot(),"fleet":motors.snapshot(),"chase":pursuit.snapshot(),"showdown":showdown.snapshot(),"stamina":stamina,"winded":winded,"city_mode":city_mode,"story_anchor":story_anchor}
 	for key in snapshot: cfg.set_value("day",key,snapshot[key])
 	var pending:=save_path+".tmp"
 	var error:=cfg.save(pending)
@@ -920,6 +1096,11 @@ func load_run()->bool:
 	stamina=clampf(float(cfg.get_value("day","stamina",100.0)),0,100)
 	winded=cfg.get_value("day","winded",false)
 	city_mode=cfg.get_value("day","city_mode",false)
+	waypoint=int(cfg.get_value("day","waypoint",-1))
+	var old_count:int=cfg.get_value("day","job_count",12)
+	if waypoint>=old_count: waypoint+=city.jobs.size()-old_count
+	if not city_mode or city.active>=0 or waypoint in city.done or waypoint<0 or waypoint>=city.jobs.size()+PLACES.size(): waypoint=-1
+	refresh_sites()
 	story_anchor=cfg.get_value("day","story_anchor",{})
 	showdown.clear()
 	motors.restore(cfg.get_value("day","fleet",{}))
@@ -928,6 +1109,7 @@ func load_run()->bool:
 	else: pursuit.end()
 	showdown.restore(cfg.get_value("day","showdown",{}))
 	delivery.restore(cfg.get_value("day","delivery",{}))
+	money.reset(wallet())
 	rider_hull.disabled=not riding
 	street.pot.visible=delivery.carrying() and not city_mode
 	life.last_seen=player.position
@@ -936,14 +1118,14 @@ func load_run()->bool:
 	camera_update(1)
 	return true
 
-func enter_city()->void:
+func enter_city(keep_location:=false)->void:
 	if mode=="title": load_run()
 	if not city_mode:
 		story_anchor={"pos":player.position,"heading":player.rotation.y,"bike":street.scooter.position,"bike_yaw":street.scooter.rotation.y,"mounted":riding,"driver":motors.selected}
 		city_mode=true
-		park_at(Districts.MARKET)
+		if not keep_location: park_at(Districts.MARKET+Vector3(0,0,2.2))
 	resume_run()
-	say("Old Market · Open the phone for radio jobs or a street map.")
+	say("Old Market · P pauses the game. M opens the map.")
 
 func park_at(point:Vector3)->void:
 	motors.detach()
@@ -966,6 +1148,7 @@ func return_to_story()->void:
 		return
 	motors.detach()
 	city_mode=false
+	waypoint=-1
 	stop_motion()
 	player.position=story_anchor.get("pos",Vector3(0,0,4))
 	player.rotation.y=story_anchor.get("heading",0.0)
@@ -984,42 +1167,31 @@ func return_to_story()->void:
 	resume_run()
 	if not finished and time_left>=37.99: brief()
 
-func next_radio_offer()->void:
+func choose_city_job()->void:
 	if not city_mode: enter_city()
-	var index:=city.next_job()
-	if index>=0: job_offer(index)
-	else: city_board()
+	route_map()
 
-func city_board(page:int=0)->void:
+func city_board(_page:int=0)->void:
+	if city.active<0:
+		map_from_phone=mode=="phone"
+		map_places=false
+		map_selection=selected_job+2 if mode=="job_offer" else -1
+		mode="map"
+		MissionMap.open(self)
+		return
 	mode="board"
-	var choices:Array=[]
-	if city.active>=0:
-		choices.append(["CONTINUE ASSIGNMENT",resume_run])
-		choices.append(["WITHDRAW FROM JOB",city_event.bind("withdraw")])
-	else:
-		var pending:Array[int]=[]
-		for index in city.jobs.size():
-			if index not in city.done: pending.append(index)
-		board_page=clampi(page,0,maxi(0,ceili(pending.size()/4.0)-1))
-		for index in pending.slice(board_page*4,board_page*4+4):
-			choices.append(["%s   /   ₹%d"%[str(city.jobs[index].title).to_upper(),city.jobs[index].pay],job_offer.bind(index)])
-		if (board_page+1)*4<pending.size(): choices.append(["MORE JOBS →",city_board.bind(board_page+1)])
-		if board_page>0: choices.append(["← PREVIOUS JOBS",city_board.bind(board_page-1)])
-	choices.append(["FREE ROAM",resume_run])
-	var text:="Pick an assignment from the radio desk. Your pay goes straight to Mira's wallet."
-	if city.active>=0: text="%s is on air. Next stop: %s."%[city.jobs[city.active].title,city.objective_name()]
-	elif city.done.size()==city.jobs.size(): text="Every assignment is signed off. The streets and Basanti are yours."
-	ui.dialog("CAMPUS RADIO   /   FIELD WORK","RADIO JOBS",text,choices,"%d / %d finished    Wallet ₹%d"%[city.done.size(),city.jobs.size(),wallet()])
-	ui.column.add_theme_constant_override("separation",6)
+	var job:Dictionary=city.jobs[city.active]
+	ui.dialog("CURRENT MISSION",job.title.to_upper(),city.objective_name(),[["CONTINUE ASSIGNMENT",resume_run],["WITHDRAW FROM JOB",city_event.bind("withdraw")]],"Wallet ₹%d"%wallet())
 
 func job_offer(index:int)->void:
 	mode="job_offer"
 	selected_job=index
 	var job:Dictionary=city.jobs[index]
-	ui.dialog("CAMPUS RADIO   /   ASSIGNMENT",str(job.title).to_upper(),"",[["TAKE THE JOB",take_job.bind(index)],["BACK TO DESK",city_board]],"Payment ₹%d"%job.pay,[[job.speaker,job.offer],["Mira Sen",job.reply]])
+	ui.dialog(job.speaker.to_upper()+"   /   NOVA NAGAR",str(job.title).to_upper(),"",[["TAKE THE JOB",take_job.bind(index)],["BACK TO STREET",resume_run],["STORY MAP",city_board]],"Payment ₹%d"%job.pay,[[job.speaker,job.offer],["Mira Sen",job.reply]])
 
 func take_job(index:int)->void:
 	if not city.start(index): return
+	waypoint=-1
 	if index in [city.CARBON_COPY,city.SHOWDOWN]:
 		motors.show_crew(true)
 		if motors.selected.is_empty():
@@ -1037,6 +1209,7 @@ func take_job(index:int)->void:
 	if index==city.FILM: radio.speak([film.SCRIPT.data.action])
 
 func field_terrain_ready()->bool:
+	if combat.active() and combat.alive()>0: return false
 	var scene:Dictionary=city.jobs[city.active].scenes[city.step]
 	if scene.get("swim",false): return not riding and Region.swimming(player.position)
 	if scene.get("deck",false): return not riding and player.is_on_floor() and player.position.y>=25.15 and near(city.target(),2)
@@ -1046,24 +1219,71 @@ func field_vehicle_ready()->bool:
 	if not city.jobs[city.active].get("requires_auto",false): return true
 	return not motors.selected.is_empty() and motors.cars[motors.selected].spec.name=="AUTO"
 
+const VOICE_CUES=preload("res://data/voice_cues.json")
+var challenge:Control
+var tape:Control
+
+func open_recorder(next_mode:String)->void:
+	mode=next_mode
+	ui.clean()
+	challenge=preload("res://scripts/field_recorder.gd").new()
+	ui.root.add_child(challenge)
+	challenge.setup(self)
+
+func open_tape()->void:
+	var retained:Array=tape.keep if mode=="tape_edit" and is_instance_valid(tape) else [true,true,true]
+	mode="tape_edit"
+	ui.clean()
+	tape=preload("res://scripts/tape_edit.gd").new()
+	tape.keep=retained
+	ui.root.add_child(tape)
+	tape.setup(self)
+
 func field_scene(feedback:String="")->void:
 	mode="field_scene"
 	var job:Dictionary=city.jobs[city.active]
 	var scene:Dictionary=job.scenes[city.step]
 	var choices:Array=[]
+	if city.active==9 and city.step==1:
+		open_recorder("lake_sync")
+		return
+	if scene.get("ferry_tape",false):
+		open_tape()
+		return
 	for answer in scene.answers:
-		choices.append([answer,field_answer.bind(bool(scene.answers[answer]))])
+		var decision:String=scene.get("routes",{}).get(answer,"")
+		if scene.get("verdict",false): decision="union" if answer=="FILE WITH THE UNION" else "broadcast"
+		choices.append([answer,field_answer.bind(bool(scene.answers[answer]),decision)])
 	choices.append(["BACK TO STREET",resume_run])
-	ui.dialog(job.title.to_upper(),scene.action,scene.body,choices,feedback)
-	if scene.get("ferry_tape",false): play_field_sound(3)
+	var body:String=scene.body
+	if city.active==9 and city.step==0:
+		if city.tape_release=="film": body="A projectionist heard Rex’s order at Raghav’s screening. He hands Mira a case. "+body
+		elif city.tape_release=="radio": body="A boatman called Tani after the broadcast. ‘Buoy pe recording hai. Jaldi karo.’ "+body
+	if city.active==7 and city.step==2 and city.helped_family:
+		body="The girl takes a breath and smiles. ‘Didi, ab meter chala lo.’ Her father hands over two ferry tickets. Same serial number. Two charges."
+	if city.active==7 and city.step==0:
+		if city.rex_verdict=="refund": body="Raju opens Rex’s signed refund list. "+body
+		elif city.rex_verdict=="onair": body="A caller from Rex’s broadcast has sent in a booking. "+body
+	ui.dialog(job.title.to_upper(),scene.action,body,choices,feedback)
+	if not feedback.is_empty(): return
+	if city.active==7 and city.step==2 and city.helped_family: radio.speak([VOICE_CUES.data.clinic])
+	elif city.active==9 and city.step==0 and city.tape_release=="radio": radio.speak([VOICE_CUES.data.boat])
+	elif scene.has("voice"): radio.speak([scene.voice])
 
-func field_answer(correct:bool)->void:
+
+func field_answer(correct:bool,decision:="")->void:
 	if mode!="field_scene": return
 	if not correct:
 		field_scene(city.jobs[city.active].scenes[city.step].hint)
 		return
+	if city.jobs[city.active].scenes[city.step].get("verdict",false):
+		city.report_choice=decision if decision=="union" else "broadcast"
+	if decision in ["radio","film"]: city.tape_release=decision
+	if decision in ["pass","clinic"]: city.diversion=decision
 	resume_run()
 	advance_job()
+	if decision=="pass": say("Bring a vehicle to Kaal Pass. The clock starts at the first marker.")
+	if decision=="clinic": say("Stop the auto outside Seva Clinic for the inhaler.")
 
 func city_interact()->void:
 	if city.active<0 or not near(city.target(),4): return
@@ -1076,6 +1296,9 @@ func city_interact()->void:
 		return
 	if riding and absf(speed)>2.5:
 		say("Brake to make the handoff.")
+		return
+	if city.active==2 and city.step==2:
+		open_recorder("ferry_cue")
 		return
 	if city.active==1 and city.step==1 and city.crew_after:
 		crew_dialog()
@@ -1127,6 +1350,7 @@ func air_truce()->void:
 func advance_job()->void:
 	selected_job=city.active
 	if city.advance():
+		money.paid(self,city.jobs[selected_job].pay,city.jobs[selected_job].title)
 		chime(820)
 		city_event("complete")
 		return
@@ -1138,7 +1362,39 @@ func advance_job()->void:
 		say("Next stop · "+city.objective_name().capitalize())
 	save_run()
 
+func tick_diversion(dt:float)->void:
+	if city.diversion=="clinic":
+		if field_vehicle_ready() and near(city.route_point(),5) and absf(speed)<1.5:
+			city.health=100
+			city.helped_family=true
+			city.diversion=""
+			say("Inhaler collected. Health restored. Take the family to Riverside.")
+			save_run()
+		return
+	if city.diversion!="pass": return
+	if city.gate_index>0:
+		city.remaining=maxf(0,city.remaining-dt)
+		if city.remaining<=0:
+			city.diversion=""
+			say("Pawar • Jeep nikal gayi. Teen log hain depot pe.")
+			save_run()
+			return
+	if not riding or not near(city.route_point(),6): return
+	if city.gate_index==0: city.remaining=24
+	city.gate_index+=1
+	chime(740)
+	if city.gate_index==city.GATES.size():
+		city.diversion=""
+		city.remaining=0
+		combat.intercept_backup()
+		say("Pawar • Jeep rok li. Ab do hi hain. Driver ko nikaal.")
+	save_run()
+
 func tick_job(dt:float)->void:
+	if premiere.active():
+		premiere.tick(dt)
+		return
+	if city.diversion!="": tick_diversion(dt)
 	if showdown.active(): showdown.tick(dt)
 	if city.active==city.FILM: film.tick(dt)
 	if city.active==0 and city.recording:
@@ -1166,10 +1422,19 @@ func horn()->void:
 	chime(240 if motors.selected.is_empty() else 305)
 
 func _process(dt:float)->void:
+	if mode in ["ferry_cue","lake_sync"]: challenge.tick(dt)
+	if mode=="run" and money.amount>0:
+		if not money.sounded:
+			money.sounded=true
+			radio.motif([76,83])
+		money.tick(dt)
+	if mode=="premiere_show": premiere.stage.update(dt)
+	elif mode=="premiere_credits": premiere.stage.roll(dt)
 	if broadcast.game!=null: broadcast.update(dt)
 	if pursuit.running: pursuit.siren.stream_paused=mode!="run"
 
 func dash()->void:
+	if Region.swimming(player.position) or not player.is_on_floor(): return
 	if mode!="run" or riding or stamina<23 or dash_left>0: return
 	dash_dir=horizontal.normalized() if horizontal.length()>1 else -player.transform.basis.z
 	dash_left=.32
@@ -1198,6 +1463,12 @@ func city_event(id:String)->void:
 		city.search=0
 		city.health=100 if id=="clinic" else maxf(45,city.health)
 		if city.active==2: city.cancel()
+		if premiere.active():
+			city.step=0
+			city.night={}
+		if city.diversion=="pass" and city.gate_index>0:
+			city.gate_index=0
+			city.remaining=0
 		if city.crew_after:
 			city.crew_after=false
 			city.step=0
@@ -1211,10 +1482,12 @@ func event_dialog()->void:
 	match event_id:
 		"complete":
 			var job:Dictionary=city.jobs[selected_job]
-			var choices:Array=[["RADIO JOBS",city_board],["BACK TO THE CITY",resume_run]]
-			var next:=city.next_job()
-			if next>=0: choices.push_front(["NEXT • "+str(city.jobs[next].title).to_upper(),next_radio_offer])
-			ui.dialog("FIELD TAPE   /   PAID",str(job.title).to_upper(),"",choices,"₹%d received   /   Wallet ₹%d"%[job.pay,wallet()],[[job.get("finish_speaker",job.speaker),job.finish]])
+			var choices:Array=[["BACK TO THE CITY",resume_run],["CHOOSE ON MAP",city_board]]
+			var outcome_text:=""
+			if selected_job==17: outcome_text=city.premiere_result()
+			elif selected_job==8 and city.tape_release!="": outcome_text=MissionMap.Guide.describe(self,10)
+			elif selected_job==11: outcome_text=city.aftermath()
+			ui.dialog("FIELD TAPE   /   PAID",str(job.title).to_upper(),outcome_text,choices,"+%s earned   /   Wallet %s"%[money.format_cash(job.pay),money.format_cash(wallet())],[[job.get("finish_speaker",job.speaker),job.finish]])
 		"chase_lost": ui.dialog("NAGAR PATROL   /   MOTOR STAND","PULLED OVER","Pawar logs the disputed fare. Raju has a spare carbon sheet at the stand.",[["RETRY CARBON COPY",take_job.bind(city.CARBON_COPY)],["BACK TO CITY",resume_run]])
 		"ferry": ui.dialog("FERRY FM   /   OFF AIR","MISSED THE BOAT","The ferry horn plays Mira off. The next sailing is ready when you are.",[["TRY NEXT SAILING",take_job.bind(2)],["FREE ROAM",resume_run]])
 		"withdraw": ui.dialog("RADIO DESK","HAND BACK THE JOB?","The desk will keep this assignment available. You can pick it up again from the start.",[["KEEP THE JOB",resume_run],["HAND IT BACK",withdraw_job]])
@@ -1227,3 +1500,101 @@ func withdraw_job()->void:
 	motors.show_crew(false)
 	city.cancel()
 	resume_run()
+
+func start_point(index:int)->Vector3:
+	if index==2: return Districts.MARKET
+	var stop:Array=city.jobs[index].stops[0]
+	return Vector3(stop[1],0,stop[2])
+
+func build_sites()->void:
+	var locations:Dictionary={}
+	for i in city.jobs.size():
+		var point:=start_point(i)
+		if not locations.has(point):
+			var sign:=Label3D.new()
+			sign.font=preload("res://art/type/Mono.ttf")
+			sign.font_size=52
+			sign.pixel_size=.008
+			sign.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+			sign.modulate=Color("ffacd8")
+			sign.outline_size=15
+			sign.visibility_range_end=46
+			sign.position=point+Vector3.UP*2.95
+			sign.hide()
+			add_child(sign)
+			job_sites.append(sign)
+			locations[point]=sign
+		var label:Label3D=locations[point]
+		label.set_meta("jobs",label.get_meta("jobs",[])+[i])
+
+func refresh_sites()->void:
+	for sign in job_sites:
+		var ids:=PackedStringArray()
+		for i in sign.get_meta("jobs"):
+			if i not in city.done: ids.append("%02d"%(i+3))
+		sign.visible=city_mode and city.active<0 and waypoint<0 and not ids.is_empty()
+		sign.text="JOB   "+"  /  ".join(ids)
+
+func nearby_jobs()->Array[int]:
+	var result:Array[int]=[]
+	for i in city.jobs.size():
+		if i not in city.done and near(start_point(i),3.5): result.append(i)
+	return result
+
+func local_ride()->void:
+	var action:=vehicle_action()
+	resume_run()
+	if action=="RIDE BASANTI": board_basanti()
+	elif action.begins_with("DRIVE"): motors.board(motors.available_id())
+
+func local_jobs()->void:
+	mode="local_jobs"
+	var choices:Array=[]
+	var ride:=vehicle_action()
+	if not ride.is_empty(): choices.append([ride,local_ride])
+	for i in nearby_jobs():
+		choices.append(["%s    ₹%d"%[city.jobs[i].title.to_upper(),city.jobs[i].pay],job_offer.bind(i)])
+	choices.append(["OPEN MAP",route_map])
+	choices.append(["BACK TO STREET",resume_run])
+	ui.dialog(Districts.name_at(player.position),"LOCAL JOBS","",choices)
+
+func waypoint_pos()->Vector3:
+	if waypoint<0: return player.position
+	return start_point(waypoint) if waypoint<city.jobs.size() else PLACES[waypoint-city.jobs.size()][1]
+
+func waypoint_name()->String:
+	if waypoint<0: return "FREE ROAM"
+	return str(city.jobs[waypoint].title if waypoint<city.jobs.size() else PLACES[waypoint-city.jobs.size()][0]).to_upper()
+
+func track_destination(id:int)->void:
+	if city.active>=0: return
+	if not city_mode: enter_city(true)
+	waypoint=-1 if id==waypoint else id
+	resume_run()
+	say("Route cleared." if waypoint<0 else "Follow gold to "+waypoint_name()+". Stop and interact there.")
+
+func nearby_place()->int:
+	for i in PLACES.size():
+		if near(PLACES[i][1],2.8): return i
+	return -1
+
+func visit_place(id:int)->void:
+	waypoint=-1
+	refresh_sites()
+	match id:
+		0:
+			city.health=100
+			say("Seva Clinic • Health restored.")
+		1:
+			stamina=100
+			winded=false
+			say("Pappu • Chai meri taraf se. Stamina restored.")
+		2:
+			stamina=100
+			play_field_sound(2)
+			bench_dialog()
+		3: local_jobs()
+		4: city_board()
+		5: summon()
+		6,7: selfie()
+	save_run()

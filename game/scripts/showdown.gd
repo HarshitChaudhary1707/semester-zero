@@ -254,6 +254,7 @@ func settle(verdict:String)->void:
 	game.city.rex_verdict=verdict
 	game.selected_job=game.city.active
 	game.city.advance()
+	game.money.paid(game,game.city.jobs[game.selected_job].pay,game.city.jobs[game.selected_job].title)
 	game.event_id="complete"
 	game.save_run()
 	card(verdict)

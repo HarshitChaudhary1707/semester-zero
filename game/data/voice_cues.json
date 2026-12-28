@@ -1,0 +1,134 @@
+{
+  "street": [
+    [
+      "Prof. Iyer",
+      "Sen, present. That's the first time today my pen has agreed with the group chat.",
+      "सेन, प्रेज़ेंट। आज पहली बार मेरी कलम और ग्रुप चैट में सहमति हुई है।"
+    ],
+    [
+      "Rex",
+      "That ledger is company property. Chotu, Motu, follow the meter. I’ll handle the complaint.",
+      "वो बही कंपनी की है। छोटू, मोटू, मीटर का पीछा करो। शिकायत मैं संभाल लूँगा।"
+    ],
+    [
+      "Raju",
+      "Mira, take my carbon copy. Watch for the patrol lights behind you.",
+      "मीरा, मेरी कार्बन कॉपी ले। पीछे पुलिस की लाइट पर नज़र रखना।"
+    ],
+    [
+      "Rex",
+      "Constable, surely a gentleman’s word is enough.",
+      "कॉन्स्टेबल, एक शरीफ़ आदमी की ज़ुबान काफ़ी नहीं है?"
+    ],
+    [
+      "Constable Pawar",
+      "Both meters say Raju. Your men even signed for the carbon paper.",
+      "दोनों मीटर पर राजू का नाम है। कार्बन पेपर पर भी तुम्हारे ही लड़कों के साइन हैं।"
+    ],
+    [
+      "Mira Sen",
+      "Every time the ferry comes in, that guitarist plays the same four notes. Today the last one lands with the horn.",
+      "हर बार फेरी आती है तो वो गिटार वाला वही चार सुर बजाता है। आज आख़िरी सुर और हॉर्न एक साथ बजे।"
+    ],
+    [
+      "Campus Radio",
+      "Loop Crew followed you to the mic. They want ten seconds on air for their station ID.",
+      "लूप क्रू माइक तक तुम्हारे पीछे आ गया। अपने स्टेशन का नाम बोलने के लिए दस सेकंड माँग रहे हैं।"
+    ],
+    [
+      "Mira Sen",
+      "Ten seconds. And I get the last word.",
+      "दस सेकंड। आख़िरी लाइन मेरी होगी।"
+    ]
+  ],
+  "intro": [
+    [
+      "Tani Rao",
+      "Nova Nagar, sound check. Ferry horn in D. Tea glasses in E. Who put the whole city in my headphones?",
+      "नोवा नगर, साउंड चेक। फेरी का हॉर्न डी में। चाय के ग्लास ई में। अरे, पूरा शहर मेरे हेडफ़ोन में किसने डाल दिया?"
+    ],
+    [
+      "Rex",
+      "A little reminder for Miss Sen. Two lakh rupees. Ninety days. Do enjoy your breakfast.",
+      "मिस सेन, छोटा सा रिमाइंडर। दो लाख रुपये। नब्बे दिन। नाश्ता आराम से कीजिए।"
+    ],
+    [
+      "Mira Sen",
+      "Eighty rupees, one scooter, and a debt collector who wakes up before my alarm. Basanti, play us in.",
+      "अस्सी रुपये, एक स्कूटर और एक वसूली वाला जो मेरे अलार्म से पहले उठता है। बसंती, शुरू करें?"
+    ]
+  ],
+  "tape": [
+    [
+      "Attendant",
+      "Gate band kar diya.",
+      "गेट बंद कर दिया।"
+    ],
+    [
+      "Rex",
+      "Counter khula rakh. Refund kal dekhenge.",
+      "काउंटर खुला रख। रिफंड कल देखेंगे।"
+    ]
+  ],
+  "crew": [
+    [
+      "Raju",
+      "Papa, chashma lagao. Upar dekho.",
+      "पापा, चश्मा लगाओ। ऊपर देखो।"
+    ],
+    [
+      "Tani Rao",
+      "Arre, inke liye bhi taali bajao!",
+      "अरे, इनके लिए भी ताली बजाओ!"
+    ]
+  ],
+  "rex": [
+    [
+      "Rex",
+      "Ek minute bola tha. Bill kyun dikha rahi hai?",
+      "एक मिनट बोला था। बिल क्यों दिखा रही है?"
+    ],
+    [
+      "Mira Sen",
+      "Naam bhi, paisa bhi. Sabko dikhna chahiye.",
+      "नाम भी, पैसा भी। सबको दिखना चाहिए।"
+    ]
+  ],
+  "clinic": [
+    "Child",
+    "Didi, ab meter chala lo.",
+    "दीदी, अब मीटर चला लो।"
+  ],
+  "boat": [
+    "Boatman",
+    "Buoy pe recording hai. Jaldi karo.",
+    "बॉय पे रिकॉर्डिंग है। जल्दी करो।"
+  ],
+  "receipt": [
+    [
+      "Mira Sen",
+      "Sach bolun, sir? I left late.",
+      "सच बोलूँ सर? लेट निकली थी।"
+    ],
+    [
+      "Mira Sen",
+      "Sir, Basanti took a study break.",
+      "सर, बसंती ने स्टडी ब्रेक ले लिया था।"
+    ],
+    [
+      "Prof. Iyer",
+      "Then help me carry these papers. Half credit. Next time, bring yourself before the stationery.",
+      "तो ये पेपर उठाओ। आधी हाज़िरी मिलेगी। अगली बार स्टेशनरी से पहले खुद आना।"
+    ],
+    [
+      "Prof. Iyer",
+      "Excellent. Your scooter may sit the exam. You can sort my answer sheets.",
+      "बहुत अच्छे। एग्ज़ाम स्कूटर देगा। तुम मेरी आंसर शीट लगाओ।"
+    ],
+    [
+      "Kabir Sethi",
+      "Tiffin received. Aur first joke bhi: my opening act has better attendance than I do.",
+      "टिफ़िन मिल गया। और पहला जोक भी। मेरे ओपनिंग ऐक्ट की अटेंडेंस मुझसे अच्छी है।"
+    ]
+  ]
+}

@@ -89,6 +89,7 @@ func run()->void:
 	check(g.mode=="poster" and g.city.earned()==750 and g.film.line_choice==1,"chosen closing line and acting fee")
 	g.film.finish()
 	g.load_run()
+	check(g.city.trailer==1 and g.MissionMap.Guide.describe(g,8).contains(g.film.SCRIPT.data.poster[1][1]),"trailer reaches Rex after reload")
 	check(g.city.earned()==750 and g.city.done.size()==2,"both fees persist once")
 	g.broadcast.start_intro(true)
 	g.broadcast.finish_intro()

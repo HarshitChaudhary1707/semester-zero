@@ -7,6 +7,7 @@ var details:Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://
 var stage := Stage.AVAILABLE
 var condition := 100.0
 var received := 0
+var paid_after:=0
 
 func available() -> bool: return stage == Stage.AVAILABLE
 func carrying() -> bool: return stage == Stage.TRANSIT
@@ -34,9 +35,10 @@ func complete(on_scooter:bool) -> bool:
 	return true
 
 func snapshot() -> Dictionary:
-	return {"stage":stage,"condition":condition,"received":received}
+	return {"paid_after":paid_after,"stage":stage,"condition":condition,"received":received}
 
 func restore(data:Dictionary) -> void:
 	stage = clampi(int(data.get("stage",Stage.AVAILABLE)),Stage.AVAILABLE,Stage.PAID) as Stage
 	condition = clampf(float(data.get("condition",100)),0,100)
+	paid_after=maxi(0,int(data.get("paid_after",0)))
 	received = int(data.get("received",0)) if stage == Stage.PAID else 0

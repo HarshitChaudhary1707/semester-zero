@@ -3,7 +3,8 @@ extends SceneTree
 const TITLES := [
 	"Proxy Lag Gayi", "Pehli Salary", "Bazaar B-Side", "Wrong Frequency",
 	"Last Ferry Live", "Carbon Copy", "DJ Nahi Aaya", "Hero Entry", "Hisaab Barabar",
-	"Aakhri Local", "Gumshuda Awaaz", "Jheel Ka Signal", "Pahaad Par Relay"
+	"Aakhri Local", "Gumshuda Awaaz", "Jheel Ka Signal", "Pahaad Par Relay", "Raasta Saaf",
+	"Meter Down", "Do Gaadi Door", "Gully Step", "Reel Overboard", "Handle With Pyaar", "Housefull"
 ]
 
 var game
@@ -25,7 +26,7 @@ func directory_contract() -> void:
 	for entry in entries:
 		titles.append(entry.title)
 		check(entry.start is Vector3 and not entry.location.is_empty(), entry.title + " has a place on the map")
-	check(titles == TITLES, "all thirteen playable missions appear in story and radio order")
+	check(titles == TITLES, "all twenty playable missions appear in story and radio order")
 	check(entries[0].status == "Active" and entries[1].status == "Locked", "a fresh story begins with roll call and unlocks salary later")
 	check(entries[5].start == entries[8].start, "Carbon Copy and Hisaab Barabar share the motor stand")
 
@@ -102,7 +103,7 @@ func exercise_map() -> void:
 		screen.rows[i].pressed.emit()
 		check(screen.selected == i and screen.title_label.text.contains(TITLES[i].to_upper()), "select " + TITLES[i] + " from the directory")
 		check(screen.map.get_rect().size.x > 0 and Rect2(Vector2.ZERO, screen.map.size).has_point(centers[i]), "marker lies inside the map for " + TITLES[i])
-	for i in [5, 8]:
+	for i in TITLES.size():
 		var click := InputEventMouseButton.new()
 		click.button_index = MOUSE_BUTTON_LEFT
 		click.position = centers[i]

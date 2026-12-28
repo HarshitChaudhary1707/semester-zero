@@ -5,3 +5,7 @@ dist/
 *.keystore
 *.jks
 game/.android/
+__pycache__/
+*.pyc
+.env
+.env.*

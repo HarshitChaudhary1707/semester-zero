@@ -1,7 +1,7 @@
 extends RefCounted
 
-const AUTO:={"name":"AUTO","size":Vector3(1.67,1.6,2.65),"wheelbase":1.73,"limit":12.8,"accel":4.2,"brake":10.0,"turn":.62}
-const CAR:={"name":"SEDAN","size":Vector3(1.84,1.36,3.75),"wheelbase":2.32,"limit":18.0,"accel":5.8,"brake":9.0,"turn":.54}
+const AUTO:={"name":"AUTO","size":Vector3(1.67,1.6,2.65),"wheelbase":1.73,"limit":12.8,"accel":4.2,"brake":10.0,"turn":.62,"grip":8.4,"response":1.95}
+const CAR:={"name":"SEDAN","size":Vector3(1.84,1.36,3.75),"wheelbase":2.32,"limit":18.0,"accel":5.8,"brake":9.0,"turn":.54,"grip":10.8,"response":1.68}
 const RANK_AUTO:=Vector3(51.4,0,-54)
 const RANK_CAR:=Vector3(44.4,0,-54)
 var cars:Dictionary={}

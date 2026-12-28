@@ -110,6 +110,7 @@ func mic()->void:
 func poster(choice:int)->void:
 	if game.mode!="film_mic" or game.city.active!=game.city.FILM or game.city.step!=2: return
 	line_choice=choice
+	game.city.trailer=choice
 	game.advance_job()
 	game.mode="poster"
 	poster_view()

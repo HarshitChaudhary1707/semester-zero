@@ -25,21 +25,25 @@ func spawn(kind:String,points:PackedVector3Array,color:String):
 func setup(owner_game:Node)->void:
 	game=owner_game
 	for i in 4:
-		var x:float=8.3 if i%2==0 else -8.7
+		var x:float=8.95 if i%2==0 else -9.05
 		var z:float=-12-i*23
 		spawn("civilian",PackedVector3Array([Vector3(x,.12,z),Vector3(x,.12,z-10)]),["a36264","376d70","af7c52","806177"][i])
 	for i in 4:
-		var x:float=[45.,93.,140.,148.][i]
+		var x:float=[42.65,90.35,137.1,149.4][i]
 		spawn("civilian",PackedVector3Array([Vector3(x,0,-60+i*10),Vector3(x,0,-88),Vector3(x,0,-19)]),["ba6953","476e83","877b52","8d6380"][i])
 	spawn("officer",PackedVector3Array([Vector3(54,0,-19),Vector3(48,0,-48),Vector3(96,0,-48),Vector3(96,0,-19)]),"d8d6c7")
 	spawn("officer",PackedVector3Array([Vector3(144,0,-48),Vector3(144,0,-91.5),Vector3(96,0,-91.5),Vector3(96,0,-48)]),"81917b")
 	spawn("officer",PackedVector3Array([Vector3(8,0,-95),Vector3(8,0,-81)]),"959882")
 	spawn("officer",PackedVector3Array([Vector3(146,0,-100),Vector3(138,0,-92)]),"c0bdad")
 	spawn("officer",PackedVector3Array([Vector3(184,0,-30),Vector3(183,0,-62)]),"969a8a")
-	for i in 2: spawn("rival",PackedVector3Array([Vector3(99+i*2,0,-25),Vector3(98,0,-18)]),"8c427d")
+	for i in 2: spawn("rival",PackedVector3Array([Vector3(102+i*1.35,0,-35),Vector3(102+i*1.35,0,-26)]),"8c427d")
 	add_vehicle([Vector3(50,0,-88),Vector3(141,0,-88),Vector3(141,0,-51),Vector3(50,0,-51)],"a86b4f",false)
 	add_vehicle([Vector3(94,0,-22),Vector3(51,0,-22),Vector3(51,0,-45),Vector3(94,0,-45)],"5a8481",true)
 	add_vehicle([Vector3(98,0,-88),Vector3(98,0,-21),Vector3(141,0,-21),Vector3(141,0,-88)],"c3a055",false)
+	add_vehicle([Vector3(251,0,-47),Vector3(251,0,-75),Vector3(314,0,-75),Vector3(314,0,-47)],"b68442",false)
+	add_vehicle([Vector3(601,0,-21),Vector3(601,0,-67),Vector3(648,0,-67),Vector3(648,0,-21)],"607c87",true)
+	for walk in [[257,-24,302,-24],[256,-43,301,-43],[256,-70,303,-70],[606,-25,638,-25],[603,-74,641,-74],[703,-12,730,-12]]:
+		spawn("civilian",PackedVector3Array([Vector3(walk[0],0,walk[1]),Vector3(walk[2],0,walk[3])]),"a45d49" if walk[0]<400 else "467274")
 	for i in game.street.cars.size():
 		var auto:AnimatableBody3D=game.street.cars[i]
 		var x:=3.4 if i==0 else -2.8
@@ -63,28 +67,8 @@ func make_car(color:String,bus:bool)->AnimatableBody3D:
 	add_child(car)
 	car.collision_mask=7
 	var length:=5.9 if bus else 3.75
-	game.street.collider(car,Vector3(0,.92,0),Vector3(1.8,1.55,length))
-	game.street.part(car,"box",Vector3(0,.77,0),Vector3(1.85,.79,length),color)
-	game.street.part(car,"box",Vector3(0,1.47,.12),Vector3(1.69,.83,length*(.94 if bus else .56)),"435862")
-	game.street.part(car,"box",Vector3(0,1.94 if bus else 1.88,.12),Vector3(1.8 if bus else 1.57,.13,length*(.96 if bus else .49)),color)
-	if not bus:
-		for end in [-1,1]:
-			game.street.part(car,"box",Vector3(0,1.48,end*1.02+.12),Vector3(1.59,.80,.11),"485c67",Vector3(-end*.35,0,0))
-			game.street.part(car,"box",Vector3(0,.50,end*1.87),Vector3(1.7,.13,.13),"655e5d")
-		game.street.part(car,"box",Vector3(0,.90,-1.89),Vector3(.78,.16,.031),"353a42")
-		for side in [-1,1]:
-			game.street.part(car,"box",Vector3(side*.99,1.39,-.63),Vector3(.21,.13,.22),color)
-			for z in [-.6,.52]:
-				game.street.part(car,"box",Vector3(side*.933,1.08,z),Vector3(.045,.044,.20),"aba898")
-	for side in [-1,1]:
-		for z:float in [-length*.32,length*.32]:
-			game.street.part(car,"tube",Vector3(side*.88,.4,z),Vector3(.75,.22,.75),"323638",Vector3(0,0,PI/2))
-		game.street.part(car,"box",Vector3(side*.64,.88,-length*.505),Vector3(.32,.18,.04),"e7d9ab")
-	for side in [-1,1]:
-		game.street.part(car,"box",Vector3(side*.94,.77,0),Vector3(.042,.075,length*.84),"cbc4aa")
-		game.street.part(car,"box",Vector3(side*.63,.84,length*.505),Vector3(.33,.17,.05),"a13f48")
-		game.street.part(car,"box",Vector3(side*.85,1.43,.1),Vector3(.035,.75,.10),color)
-	game.street.part(car,"box",Vector3(0,.60,length*.505),Vector3(.50,.14,.045),"e4bf70")
+	game.street.collider(car,Vector3(0,1.22 if bus else .89,0),Vector3(1.8,2.16 if bus else 1.4,length))
+	game.street.Rig.new().setup(game.street,car,"bus" if bus else "sedan",color)
 	return car
 
 func traffic_tick(dt:float)->void:
@@ -94,6 +78,9 @@ func traffic_tick(dt:float)->void:
 		var dest:Vector3=route.path[route.index]
 		var dir:Vector3=(dest-body.position).normalized()
 		var blocked:=false
+		for animal in game.street.cows:
+			var gap:Vector3=animal.position-body.position
+			if gap.dot(dir)>0 and gap.dot(dir)<6.5 and absf(gap.dot(Vector3.UP.cross(dir)))<2.8: blocked=true
 		for npc in actors:
 			var gap:Vector3=npc.position-body.position
 			if gap.dot(dir)>0 and gap.dot(dir)<6 and absf(gap.dot(Vector3.UP.cross(dir)))<1.3: blocked=true
@@ -116,6 +103,10 @@ func traffic_tick(dt:float)->void:
 		if body.position.distance_to(dest)<.22: route.index=(route.index+1)%route.path.size()
 
 func honk(source:Vector3)->void:
+	for animal in game.street.cows:
+		if animal.position.distance_squared_to(source)<144 and absf(animal.position.x)<6:
+			animal.direction=1. if animal.position.x>=0 else -1.
+			animal.wait=0
 	for npc in actors:
 		if npc.position.distance_squared_to(source)<150 and npc.clear_to(source): npc.notice(source)
 
@@ -178,10 +169,7 @@ func tick(dt:float)->void:
 		if officer_called and dist<25 and npc.clear_to(p):
 			seen=true
 			last_seen=p
-		# Far pedestrians remain on their beat without animating offscreen skeletons.
-		if dist>76 and not pursuit:
-			npc.rig.visible=false
-			continue
+		# Keep invisible bodies moving so they cannot pin traffic at a crossing.
 		npc.tick(dt,p,pursuit,game.speed if game.riding else 0,last_seen if officer_called else p,game.city.heat)
 		if not pursuit: continue
 		if npc.role=="officer":

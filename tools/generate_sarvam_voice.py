@@ -21,10 +21,12 @@ from pathlib import Path
 from typing import Any
 
 API_URL = "https://api.sarvam.ai/text-to-speech"
-DEFAULT_MODEL = "bulbul:v4-flash"
+DEFAULT_MODEL = "bulbul:v3"
 DEFAULT_SPEAKER = "shubh_enhi_ads"
 CHARACTER_VOICES = {"Mira Sen": "simran_en_customer"}
-CAST_V3 = {"Mira Sen": "priya", "Rex": "ratan", "Chotu": "rohan", "Motu": "amit",
+CAST_V3 = {"Attendant": "ritu", "Father": "anand", "Driver": "rohan", "Operator": "amit",
+           "Clerk": "dev", "Boatman": "vijay", "Child": "kavya",
+           "Mira Sen": "priya", "Rex": "ratan", "Chotu": "rohan", "Motu": "amit",
            "Raju": "kabir", "Constable Pawar": "vijay", "Kabir Sethi": "aditya",
            "Tani Rao": "kavya", "Reel Raghav": "dev", "Pappu Bhaiya": "anand",
            "Prof. Iyer": "ashutosh", "Campus Radio": "ritu"}
@@ -55,6 +57,10 @@ def parse_manifest(value: Any) -> list[dict[str, str]]:
             for item in node:
                 walk(item)
         elif isinstance(node, dict):
+            if "speech" in node and "offer" in node:
+                for part, actor in (("offer", node["speaker"]), ("reply", "Mira Sen"),
+                                    ("finish", node.get("finish_speaker", node["speaker"]))):
+                    walk([actor, node[part], node["speech"][part]])
             # Explicit one-line records are convenient for hand-authored dialogue.
             if isinstance(node.get("speaker"), str) and isinstance(node.get("text"), str):
                 speaker, caption = node["speaker"].strip(), node["text"].strip()

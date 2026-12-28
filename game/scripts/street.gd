@@ -1,5 +1,6 @@
 extends Node3D
 
+const Rig=preload("res://scripts/vehicle_rig.gd")
 const Districts=preload("res://scripts/districts.gd")
 var districts:=Districts.new()
 const Cast = preload("res://scripts/cast.gd")
@@ -24,7 +25,7 @@ var visuals := Visuals.new()
 var storefronts: Array[StandardMaterial3D] = []
 var kabir: Node3D
 var iyer: Node3D
-var pickups := [Vector2(-4.0,-34.0),Vector2(3.4,-73.0)]
+var cows:Array[AnimatableBody3D]=[]
 var time := 0.0
 var env:=Environment.new()
 var sky_mat:=ProceduralSkyMaterial.new()
@@ -101,7 +102,9 @@ func _ready() -> void:
 	var sky := Sky.new()
 	sky_mat.sky_top_color = Color("7299ae")
 	sky_mat.sky_horizon_color = Color("d2dce0")
-	sky_mat.ground_horizon_color = Color("edbc92")
+	sky_mat.ground_horizon_color = Color("e2bb99")
+	sky_mat.ground_bottom_color = Color("798883")
+	sky_mat.ground_curve = .56
 	sky_mat.sun_angle_max = 9
 	sky.sky_material = sky_mat
 	env.sky = sky
@@ -112,7 +115,7 @@ func _ready() -> void:
 	env.ambient_light_energy = 0.58
 	env.fog_enabled = true
 	env.fog_light_color = Color("efcba6")
-	env.fog_density = 0.0028
+	env.fog_density = 0.0047
 	env.fog_sky_affect = .08
 	sky_mat.sky_curve=.19
 	var environment_node := WorldEnvironment.new()
@@ -122,7 +125,7 @@ func _ready() -> void:
 	sun.light_color = Color("fff1da")
 	sun.light_energy = 0.66
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 65
+	sun.directional_shadow_max_distance = 86
 	sun.shadow_blur = Visuals.SHADOW_BLUR
 	sun.shadow_bias = Visuals.SHADOW_BIAS
 	sun.shadow_normal_bias = Visuals.SHADOW_NORMAL_BIAS
@@ -132,13 +135,22 @@ func _ready() -> void:
 	box(Vector3(0,-0.40,-48),Vector3(150,0.6,195),"a49e6f")
 	box(Vector3(0,-0.09,-50),Vector3(15,0.18,135),"59595a")
 	for side in [-1,1]:
-		box(Vector3(side*9.2,0,-50),Vector3(3.5,0.19,135),"dfbd93")
-		for i in range(46):
-			box(Vector3(side*7.5,0.04,16-i*3),Vector3(0.24,0.20,2.98),CREAM if i%2==0 else INK)
+		# Keep all three eastbound exits flush with the carriageway.
+		var spans:=[[-110.,13.]] if side<0 else [[-110.,-97.5],[-85.5,-54.],[-42.,-25.],[-13.,13.]]
+		for span in spans:
+			var middle:float=(span[0]+span[1])*.5
+			var length:float=span[1]-span[0]
+			box(Vector3(side*9.4,0,middle),Vector3(3.8,.16,length),"c6ad90")
+			box(Vector3(side*7.47,.045,middle),Vector3(.18,.16,length),"e3cfa5")
+			box(Vector3(side*7.06,.017,middle),Vector3(.1,.02,length),"eee0b6")
+			for j in floori(length/2):
+				box(Vector3(side*9.4,.09,span[0]+j*2),Vector3(3.8,.012,.035),"8c7c6b")
 	for i in range(26):
-		box(Vector3(0,0.015,12-i*5),Vector3(0.13,0.02,2.3),"e6cab2")
-	for z in [1,-47,-98]:
-		for i in range(12): box(Vector3(-6+i*1.1,0.025,z),Vector3(0.58,0.04,2.1),"ddcfb3")
+		var dash_z:=12-i*5
+		if abs(dash_z+19)>7 and abs(dash_z+48)>7 and abs(dash_z+91)>7:
+			box(Vector3(0,.017,dash_z),Vector3(.13,.02,2.3),"ebbd66")
+	for z in [1,-26,-56,-98]:
+		for i in range(12): box(Vector3(-6+i*1.1,.025,z),Vector3(.58,.04,1.9),"ddcfb3")
 	var shop_colors := ["bd755d","e8bd7b","76999a","cc997f","a37b83","d4a06a"]
 	var shop_names := ["PAPPU  •  CANTEEN","XEROX & NOTES","HOSTEL B","CHAI KAKA","CYCLE WORKS","NOVA BOOKS","MOMO POINT","CAMPUS RADIO"]
 	for i in range(8):
@@ -153,6 +165,12 @@ func _ready() -> void:
 			box(Vector3(x,h,z),Vector3(9.5,0.32,13.4),CREAM)
 			box(Vector3(x+side,h+0.8,z+0.8),Vector3(3,1.5,3.2),c)
 			part(self,"tube",Vector3(x-side*1.6,h+0.95,z-2.5),Vector3(1.7,1.8,1.7),INK)
+			if side>0:
+				for end in [-1,1]:
+					if i-end not in [2,4,7]: continue
+					facade(Vector3(x,h*.5,z+end*6.56),Vector2(9,h),2 if i<4 else 3,0 if end>0 else PI)
+					box(Vector3(x,h*.47,z+end*6.95),Vector3(9.2,.15,1.02),"3c6462")
+					box(Vector3(x,h*.47-.12,z+end*7.42),Vector3(9.2,.16,.09),"efbb74")
 			var front:float = side*11.43
 			var kitchen:bool = side<0 and i==6
 			var radio:bool = side<0 and i==1
@@ -178,7 +196,11 @@ func _ready() -> void:
 			if i%2==0: balcony(front,side,z-3.1,h*.71)
 			if i%2 == (1 if side>0 else 0): tree(side*9.65,z-5.0)
 		if i%2==1: bunting(14-i*14.5)
-	for loc in pickups: cow(loc)
+	for loc in [Vector2(-7.8,-35),Vector2(7.8,-68)]:
+		var animal=preload("res://scripts/campus_cow.gd").new()
+		add_child(animal)
+		animal.setup(self,loc)
+		cows.append(animal)
 	tower()
 	street_furniture()
 	districts.build(self)
@@ -229,9 +251,9 @@ func city_light(enabled:bool)->void:
 	sun.light_energy=.58 if evening else .66
 	env.ambient_light_color=Color("a8b7ca") if evening else Color("e6eee6")
 	env.ambient_light_energy=.48 if evening else .58
-	env.fog_light_color=Color("d4aa94") if evening else Color("efcba6")
-	sky_mat.sky_horizon_color=Color("dab39d") if evening else Color("d2dce0")
-	sky_mat.sky_top_color=Color("607d97") if evening else Color("7299ae")
+	env.fog_light_color=Color("acb3b7") if evening else Color("efcba6")
+	sky_mat.sky_horizon_color=Color("efc39e") if evening else Color("d2dce0")
+	sky_mat.sky_top_color=Color("365775") if evening else Color("7299ae")
 
 func prepare_materials()->void:
 	for idx in range(4):
@@ -311,13 +333,11 @@ func street_furniture()->void:
 	for i in range(8):
 		var z:=11.0-i*16
 		var side:=1 if i%2==0 else -1
+		if side==1 and absf(z+19)<6: z=-29
 		part(self,"tube",Vector3(side*8.2,2.8,z),Vector3(.14,5.6,.14),"625e52")
 		box(Vector3(side*7.65,5.58,z),Vector3(1.25,.08,.11),"625e52")
 		box(Vector3(side*7.1,5.47,z),Vector3(.51,.13,.22),"b3ae91")
 		collider_at(Vector3(side*8.2,2.55,z),Vector3(.17,5.1,.17),"post")
-		for seg in range(8):
-			var k:=seg/8.0
-			box(Vector3(9.4,5.8-.46*sin(PI*k),z-seg*2),Vector3(.037,.033,2.1),"514c49")
 		for d in range(8):
 			box(Vector3(side*7.12,.019,z+d*.105),Vector3(.56,.022,.040),"383c3d")
 	# Raised sinusoidal speed table. The visible mesh is also the collision surface.
@@ -373,15 +393,6 @@ func tower() -> void:
 	box(Vector3(0,4.8,-111.69),Vector3(6.8,1,0.24),INK)
 	word("NOVA NAGAR",Vector3(0,4.8,-111.50),0.013)
 
-func cow(loc:Vector2) -> void:
-	var p := Vector3(loc.x,0,loc.y)
-	collider_at(p+Vector3(.12,.79,0),Vector3(2.47,1.46,1.02),"cow")
-	part(self,"ball",p+Vector3(0,1,0),Vector3(2.4,1.25,1.15),CREAM)
-	part(self,"box",p+Vector3(1.12,1.43,0),Vector3(0.68,0.72,0.6),"b28b6a")
-	for x in [-0.8,0.8]:
-		for z in [-0.35,0.35]: part(self,"tube",p+Vector3(x,0.38,z),Vector3(0.18,0.76,0.18),"a8876b")
-	for z in [-0.2,0.2]: part(self,"cone",p+Vector3(1.13,1.93,z),Vector3(0.16,0.45,0.16),INK)
-
 func person(shirt:String,pants:String,role:String) -> Node3D:
 	return Cast.new().build(self,shirt,pants,role)
 
@@ -406,17 +417,23 @@ func make_scooter() -> Node3D:
 	part(node,"ball",Vector3(0,0.78,0.55),Vector3(0.86,0.82,1.3),TEAL)
 	part(node,"box",Vector3(0,1.03,0.18),Vector3(0.64,0.19,1.03),"603f36")
 	part(node,"ball",Vector3(0,0.89,-0.72),Vector3(0.67,1.1,0.43),CREAM)
+	var handle_start:=node.get_child_count()
 	part(node,"ball",Vector3(0,1.43,-.66),Vector3(.45,.25,.39),TEAL)
 	for side in [-1,1]:
 		part(node,"tube",Vector3(side*.22,1.42,-.58),Vector3(.045,.38,.045),"a9b2ae",Vector3(.57,0,side*1.27))
 		part(node,"ball",Vector3(side*.34,1.40,-.48),Vector3(.19,.07,.10),"504a46")
 	part(node,"ball",Vector3(0,.67,-.92),Vector3(.51,.28,.79),TEAL)
 	part(node,"ball",Vector3(0,1.43,-0.84),Vector3(0.37,0.29,0.2),"fff0ba")
-	part(node,"box",Vector3(0,0.78,1.15),Vector3(0.33,0.15,0.09),"c64b37")
+
 	for side in [-1,1]:
 		part(node,"tube",Vector3(side*.41,1.56,-.73),Vector3(.032,.31,.032),"b9bbb3",Vector3(.15,0,-side*.28))
 		part(node,"ball",Vector3(side*.46,1.71,-.75),Vector3(.18,.114,.05),"b7c6c4")
-		part(node,"box",Vector3(side*.22,.99,.96),Vector3(.035,.05,.73),"aba99e")
+	var fittings:=node.get_children().slice(handle_start)
+	for item in fittings:
+		item.reparent(fork,false)
+		item.position-=fork.position
+	part(node,"box",Vector3(0,0.78,1.15),Vector3(0.33,0.15,0.09),"c64b37")
+	Rig.new().setup(self,node,"bike","")
 	pot=Node3D.new()
 	node.add_child(pot)
 	pot.position=Vector3(0,1.08,.99)
@@ -435,8 +452,8 @@ func roll_wheels(distance:float,angle:float)->void:
 
 func sign_rank()->void:
 	box(Vector3(53.6,1.8,-54.7),Vector3(.1,3.6,.1),"545354")
-	reader_booth(Vector3(52.7,0,-92.8),"METER UNION  01")
-	reader_booth(Vector3(100.7,0,-49.6),"METER UNION  02")
+	reader_booth(Vector3(54.6,0,-84.5),"METER UNION  01")
+	reader_booth(Vector3(102.6,0,-54.6),"METER UNION  02")
 	districts.sign_face("NAGAR MOTOR STAND",Vector3(53.6,3.4,-54.7),5.5,"315c59")
 
 func reader_booth(point:Vector3,title:String)->void:
@@ -452,30 +469,17 @@ func make_auto()->AnimatableBody3D:
 	auto.add_to_group("traffic")
 	collider(auto,Vector3(0,1,0),Vector3(1.68,1.7,2.64))
 	add_child(auto)
-	part(auto,"box",Vector3(0,0.76,0),Vector3(1.65,0.9,2.65),"507b62")
-	part(auto,"box",Vector3(0,1.48,.99),Vector3(1.52,.84,.15),"384c50")
-	part(auto,"box",Vector3(0,1.23,.59),Vector3(1.23,.22,.42),"744b37")
-	part(auto,"box",Vector3(0,1.46,.75),Vector3(1.23,.44,.12),"805d40")
-	part(auto,"box",Vector3(0,1.32,-.87),Vector3(1.37,.16,.22),"34434a")
-	for side in [-1,1]:
-		part(auto,"box",Vector3(side*.72,1.63,-.98),Vector3(.072,.88,.066),INK,Vector3(-.17,0,0))
-		part(auto,"box",Vector3(side*.72,1.68,.88),Vector3(.09,.82,.10),INK)
-		part(auto,"box",Vector3(side*.88,1.65,-.97),Vector3(.20,.13,.07),"a9ac98")
+	Rig.new().setup(self,auto,"auto","")
 	var driver:=Node3D.new()
 	driver.name="Driver"
 	auto.add_child(driver)
 	part(driver,"ball",Vector3(0,1.38,-.32),Vector3(.4,.44,.24),"947a56")
 	part(driver,"ball",Vector3(0,1.67,-.36),Vector3(.23,.28,.22),"98664a")
 	part(driver,"ball",Vector3(0,1.78,-.34),Vector3(.24,.12,.23),"372d30")
-	part(auto,"box",Vector3(0,2.12,0),Vector3(1.8,0.25,2.65),GOLD)
-	for x in [-0.83,0.83]: part(auto,"tube",Vector3(x,0.4,0.62),Vector3(0.72,0.23,0.72),INK,Vector3(0,0,PI/2))
-	part(auto,"ball",Vector3(0,0.8,-1.34),Vector3(0.4,0.24,0.12),CREAM)
-	part(auto,"tube",Vector3(0,.37,-1.0),Vector3(.7,.24,.7),INK,Vector3(0,0,PI/2))
-	for side in [-1,1]:
-		part(auto,"box",Vector3(side*.78,1.51,.65),Vector3(.06,.81,.05),"aba99c")
-		part(auto,"box",Vector3(side*.77,1.47,.85),Vector3(.012,.35,.47),"c0ab83")
 	return auto
 
 func animate(dt:float) -> void:
 	time+=dt
 	districts.animate(time)
+	if dt>0:
+		for animal in cows: animal.tick(dt,time)

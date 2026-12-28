@@ -6,6 +6,7 @@ var running:=false
 var flash:=0.0
 var stopped:=0.0
 var enemy_delay:=0.0
+var trail:Array[Vector3]=[]
 var sight:=false
 var beacons:Array=[]
 var siren:=AudioStreamPlayer3D.new()
@@ -21,9 +22,9 @@ func setup(owner_game:Node)->void:
 		for side in [-1,1]:
 			game.street.part(body,"box",Vector3(side*.94,.94,0),Vector3(.04,.15,3.3),"345478" if i==0 else "c9a227")
 		if i==0:
-			game.street.part(body,"box",Vector3(0,2.04,0),Vector3(1.12,.11,.3),"383843")
+			game.street.part(body,"box",Vector3(0,1.61,0),Vector3(1.12,.11,.3),"383843")
 			for side in [-1,1]:
-				game.street.part(body,"box",Vector3(side*.31,2.14,0),Vector3(.48,.22,.30),"618ae3" if side>0 else "eb505b")
+				game.street.part(body,"box",Vector3(side*.31,1.725,0),Vector3(.48,.22,.30),"618ae3" if side>0 else "eb505b")
 				beacons.append(body.get_child(-1))
 			body.add_child(siren)
 		else:
@@ -61,11 +62,12 @@ func begin(saved:Array=[])->void:
 		body.collision_mask=7
 		body.show()
 		u.think=0.0
-		u.speed=0.0
+		u.speed=clampf(float(saved[i][2]),0,14) if saved.size()==2 and saved[i].size()>2 else 0.0
 		u.target=game.player.position
 	siren.play()
 
 func end()->void:
+	trail.clear()
 	running=false
 	sight=false
 	stopped=0
@@ -79,7 +81,7 @@ func end()->void:
 func snapshot()->Array:
 	var result:Array=[]
 	if running:
-		for u in units: result.append([u.body.position,u.body.rotation.y])
+		for u in units: result.append([u.body.position,u.body.rotation.y,u.speed])
 	return result
 
 func clear_segment(body:AnimatableBody3D,start:Vector3,dest:Vector3)->bool:
@@ -96,6 +98,9 @@ func route(body:AnimatableBody3D,target:Vector3,side:float)->Vector3:
 	var points:=graph.get_point_path(graph.get_closest_point(pos),graph.get_closest_point(target))
 	for i in range(points.size()-1,-1,-1):
 		var point:=points[i]
+		# The closest graph node can be the junction we just left. Don't
+		# reverse into it when a crossing vehicle briefly blocks the lane.
+		if i==0 and (point-pos).dot(target-pos)<0: continue
 		if pos.distance_to(point)>3.0 and clear_segment(body,pos,point): return point
 	# Creep around the side of a stopped vehicle before returning to the road.
 	var forward:=(target-pos).slide(Vector3.UP).normalized()
@@ -107,6 +112,9 @@ func route(body:AnimatableBody3D,target:Vector3,side:float)->Vector3:
 func tick(dt:float)->void:
 	if not running: return
 	var player_pos:Vector3=game.player.position
+	if trail.is_empty() or player_pos.distance_squared_to(trail.back())>25.:
+		trail.append(player_pos)
+		if trail.size()>16: trail.pop_front()
 	flash+=dt
 	beacons[0].visible=fmod(flash,.32)<.16
 	beacons[1].visible=not beacons[0].visible
@@ -121,6 +129,16 @@ func tick(dt:float)->void:
 			var visible:=gap<38 and clear_segment(body,body.position,player_pos)
 			if i==0: sight=visible
 			if visible: u.target=player_pos
+			elif i==0:
+				# Follow the most recent visible stretch of road before guessing a turn.
+				for j in range(trail.size()-1,-1,-1):
+					var p:=trail[j]
+					var ahead:Vector3=p-body.position
+					if ahead.length_squared()>48.*48. or ahead.dot(player_pos-body.position)<0: continue
+					if ahead.length_squared()>16. and clear_segment(body,body.position,p):
+						u.target=p
+						break
+				if body.position.distance_to(u.target)<5: u.target=player_pos
 			elif body.position.distance_to(u.target)<5: u.target=game.city.target()
 			u.aim=route(body,u.target,u.side)
 		var delta:Vector3=(u.aim-body.position).slide(Vector3.UP)

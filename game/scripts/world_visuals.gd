@@ -154,9 +154,9 @@ func _add_leaf_card(tool: SurfaceTool, center: Vector3, direction: Vector3, rng:
 	if side.length_squared() < 0.001:
 		side = Vector3.RIGHT
 	side = side.normalized()
-	var size := rng.randf_range(0.34, 0.60) + branch_radius * 3.0
+	var size := rng.randf_range(1.65, 2.65) + branch_radius * 5.0
 	var half_length := lean * size * 0.5
-	var half_width := side * size * rng.randf_range(0.15, 0.22)
+	var half_width := side * size * rng.randf_range(0.39, 0.58)
 	var p0 := center - half_length
 	var p1 := center - half_width
 	var p2 := center + half_length
@@ -264,19 +264,21 @@ func _material_from_maps(maps: Dictionary, surface_roughness: float) -> Standard
 
 
 func _make_leaf_texture() -> Texture2D:
-	var image := Image.create(64, 64, false, Image.FORMAT_RGBA8)
-	for y in 64:
-		for x in 64:
-			var v := float(y) / 63.0
-			var u := absf(float(x) / 31.5 - 1.0)
-			var edge := sin(PI * v) * 0.79
-			var vein := absf(float(x) / 63.0 - 0.5) < 0.025 and v > 0.12 and v < 0.91
-			var alpha := 1.0 if v > 0.06 and v < 0.94 and u < edge else 0.0
-			var green := 0.28 + 0.43 * (1.0 - v) + 0.12 * sin(float(x) * 0.31 + float(y) * 0.17)
-			var leaf_color := Color(0.08, green, 0.11, alpha)
-			if vein and alpha > 0:
-				leaf_color = Color(0.29, 0.48, 0.15, alpha)
-			image.set_pixel(x, y, leaf_color)
+	# A cluster per card keeps the canopy legible at driving distance.
+	var image:=Image.create(128,128,false,Image.FORMAT_RGBA8)
+	image.fill(Color(.26,.42,.18,0))
+	var rng:=RandomNumberGenerator.new()
+	rng.seed=562
+	for i in 176:
+		var a:=rng.randf_range(0,TAU)
+		var center:=Vector2(64,64)+Vector2.from_angle(a)*sqrt(rng.randf())*44
+		var tint:=Color("254632").lerp(Color("94ae50"),rng.randf()*.7+(1-center.y/128)*.3)
+		var turn:=rng.randf_range(-PI,PI)
+		for x in range(-10,11):
+			for y in range(-5,6):
+				if absf(y)>5*cos(x*.15): continue
+				var point:=Vector2i(center+Vector2(x,y).rotated(turn))
+				image.set_pixelv(point,tint)
 	image.generate_mipmaps(true, true, LEAF_ALPHA_CUTOFF)
 	return ImageTexture.create_from_image(image)
 

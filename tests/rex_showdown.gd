@@ -43,8 +43,10 @@ func exercise()->void:
 	await process_frame
 	game.enter_city()
 	game.city_board()
-	press_button("MORE JOBS →")
-	press_button("HISAAB BARABAR   /   ₹550")
+	var sheet=game.ui.root.get_node("MissionMap")
+	sheet.rows[8].pressed.emit()
+	verify(sheet.accept_button.text=="MEET REX","map offers Rex meeting")
+	sheet.accept_button.pressed.emit()
 	verify(game.radio.voice.playing,"Rex's offer is voiced")
 	press_button("TAKE THE JOB")
 	game.player.position=game.motors.RANK_AUTO+Vector3(-1.4,0,0)
