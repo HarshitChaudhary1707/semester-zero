@@ -71,12 +71,13 @@ var map_from_phone:=false
 var map_selection:=-1
 var map_places:=false
 var waypoint:=-1
-var job_sites:Array[Node3D]=[]
+const ContactSite=preload("res://scripts/contact_site.gd")
+var job_sites:Array[ContactSite]=[]
 const PLACES:=[
 	["Seva Clinic",Vector3(48,0,-21),"Old Market","FIRST AID","Restore health at the clinic."],
 	["Pappu’s Kitchen",Delivery.KITCHEN,"Campus","CHAI BREAK","Stop for chai and recover stamina."],
 	["Sunset Bench",Districts.BENCH,"Riverside","SIT AND LISTEN","Rest by the ferry landing."],
-	["Motor Stand",Vector3(48,0,-54),"Old Market","BROWSE JOBS","Meet the drivers and choose a job."],
+	["Motor Stand",Vector3(48,0,-54),"Old Market","TALK TO CREW","Meet the drivers at the stand."],
 	["Ferry FM",Districts.STAGE,"Riverside","OPEN STORY MAP","Choose a story from Mira’s map."],
 	["Ghat Bazaar",Vector3(277,0,-19),"Jheelpur","CALL BASANTI","Bring your scooter to the bazaar."],
 	["Relay Lookout",Vector3(511,24,-24),"Kaal Ridge","TAKE A SELFIE","Open the camera at the summit."],
@@ -319,7 +320,7 @@ func mission_directory()->Array[Dictionary]:
 			hint="Follow the gold route, then interact to hear the offer."
 		elif city.active>=0:
 			status="Locked"
-			hint="Finish or withdraw from the current radio job."
+			hint="Finish or leave your current mission."
 		entries.append({"title":job.title,"start":start,"location":locations[index] if index<locations.size() else job.location,"status":status,"next":hint})
 	return entries
 
@@ -355,7 +356,7 @@ func destination_name()->String:
 		if city.active==2 and (not riding or not motors.selected.is_empty()): return "BOARD BASANTI"
 		return city.route_label()
 	if finished and delivery.available(): return "PAPPU’S NEXT SHIFT"
-	if finished and delivery.stage==Delivery.Stage.PAID: return "CAMPUS RADIO • NEXT JOB"
+	if finished and delivery.stage==Delivery.Stage.PAID: return "CAMPUS RADIO • STORY MAP"
 	if not delivery.active(): return "CLOCK TOWER"
 	if not on_basanti(): return "BOARD BASANTI"
 	return "CAMPUS RADIO" if delivery.carrying() else "PAPPU'S KITCHEN"
@@ -418,7 +419,7 @@ func pickup_dialog()->void:
 func payment_receipt()->void:
 	mode="payment"
 	var tip:=delivery.earnings()-int(delivery.details.fare)
-	ui.dialog("CAMPUS RADIO   /   PAID","FIRST PAYMENT","",[["CHOOSE CITY JOB",choose_city_job],["BACK TO CAMPUS",resume_run],["OPEN WALLET",money.open.bind(self)]],"Delivery ₹%d  +  tip ₹%d  =  ₹%d received\nWallet %s   ·   Biryani %d%% intact"%[delivery.details.fare,tip,delivery.earnings(),money.format_cash(wallet()),floori(delivery.condition)],delivery.details.clean_exchange if tip>0 else delivery.details.rough_exchange)
+	ui.dialog("CAMPUS RADIO   /   PAID","FIRST PAYMENT","",[["STORY MAP",choose_city_job],["BACK TO CAMPUS",resume_run],["OPEN WALLET",money.open.bind(self)]],"Delivery ₹%d  +  tip ₹%d  =  ₹%d received\nWallet %s   ·   Biryani %d%% intact"%[delivery.details.fare,tip,delivery.earnings(),money.format_cash(wallet()),floori(delivery.condition)],delivery.details.clean_exchange if tip>0 else delivery.details.rough_exchange)
 
 func stop_motion()->void:
 	driver_brake=false
@@ -511,7 +512,7 @@ func receipt()->void:
 		exchange.append(["Mira Sen",reply])
 		exchange.append(["Prof. Iyer",str(mission[outcome])])
 	if tiffin: exchange.append(["Kabir Sethi",str(mission.friend)])
-	ui.dialog("ROLL CALL   /   MISSION RECEIPT",heading,"",[["NEXT JOB  /  PEHLI SALARY",salary_offer],["EXPLORE CAMPUS",resume_run],["RESTART STORY",confirm_replay]],"Attendance 32%% → %d%%   /   Aura %+d   /   Kabir trust %+d"%[attendance,aura,trust],exchange)
+	ui.dialog("ROLL CALL   /   MISSION RECEIPT",heading,"",[["MEET PAPPU  /  PEHLI SALARY",salary_offer],["EXPLORE CAMPUS",resume_run],["RESTART STORY",confirm_replay]],"Attendance 32%% → %d%%   /   Aura %+d   /   Kabir trust %+d"%[attendance,aura,trust],exchange)
 
 func confirm_replay()->void:
 	mode="replay"
@@ -542,9 +543,10 @@ func action_name()->String:
 	if city_mode and city.active<0:
 		if waypoint>=0 and near(waypoint_pos(),3.8):
 			if waypoint==city.jobs.size()+5 and riding: return vehicle_action()
-			return "HEAR OFFER" if waypoint<city.jobs.size() else PLACES[waypoint-city.jobs.size()][3]
+			return "MEET "+short_contact(waypoint) if waypoint<city.jobs.size() else PLACES[waypoint-city.jobs.size()][3]
 		var local:=nearby_jobs()
-		if not riding and not local.is_empty() and (near(start_point(local[0]),1.2) or vehicle_action().is_empty()): return "LOCAL JOBS"
+		if waypoint<0 and not riding and not local.is_empty() and (near(start_point(local[0]),1.2) or vehicle_action().is_empty()):
+			return "MEET "+short_contact(local[0]) if local.size()==1 else "MEET CREW"
 		if waypoint<0 and not riding and local.is_empty() and vehicle_action().is_empty():
 			var place:=nearby_place()
 			if place>=0: return PLACES[place][3]
@@ -575,7 +577,7 @@ func action_name()->String:
 		if near(Districts.MARKET,4): return "STORY MAP"
 		return ""
 	if finished and delivery.available() and near(GATE,6): return "TAKE PAPPU’S CALL"
-	if finished and delivery.stage==Delivery.Stage.PAID and city.done.size()<city.jobs.size() and near(Delivery.RADIO,4.5): return "CHOOSE A JOB"
+	if finished and delivery.stage==Delivery.Stage.PAID and city.done.size()<city.jobs.size() and near(Delivery.RADIO,4.5): return "STORY MAP"
 	if not finished and near(GATE,6): return "ROLL CALL"
 	if not asked and not finished and near(street.kabir.position,4.8): return "TALK TO KABIR"
 	if delivery.active() and on_basanti() and near(objective(),4.5):
@@ -594,8 +596,10 @@ func interact()->void:
 			if place>=0 and action==PLACES[place][3]:
 				visit_place(place)
 				return
-		if action=="LOCAL JOBS":
-			local_jobs()
+		if waypoint<0 and action.begins_with("MEET "):
+			var local:=nearby_jobs()
+			if local.size()==1 and vehicle_action().is_empty(): job_offer(local[0])
+			else: local_jobs()
 			return
 		if waypoint>=0 and near(waypoint_pos(),3.8) and not (waypoint==city.jobs.size()+5 and riding):
 			if riding and absf(speed)>2:
@@ -624,7 +628,9 @@ func interact()->void:
 			city.health=100
 			say("Seva Clinic · Patched up. Health restored.")
 			save_run()
-		"STORY MAP": city_board()
+		"STORY MAP":
+			if city_mode: city_board()
+			else: choose_city_job()
 		"SIT AND LISTEN":
 			stamina=100
 			play_field_sound(2)
@@ -632,7 +638,6 @@ func interact()->void:
 		"RECORD","TAKE REEL","GO LIVE","CUE STAGE": city_interact()
 		"LOAD BIRYANI","HAND OVER": delivery_stop()
 		"ROLL CALL": gate()
-		"CHOOSE A JOB": choose_city_job()
 		"TAKE PAPPU’S CALL": salary_offer()
 		"TALK TO KABIR": meet_kabir()
 		"GET OFF":
@@ -943,7 +948,7 @@ func _physics_process(dt:float)->void:
 	if city_mode and (city.active==2 or (city.diversion=="pass" and city.gate_index>0)): ui.timer_text.text="%02d s"%ceili(city.remaining)
 	if has_target():
 		ui.target_text.text="%s   ·   %d m"%[destination_name(),roundi(player.position.distance_to(objective()))]
-	elif city_mode: ui.target_text.text="M  •  CHOOSE A JOB OR PLACE" if not ui.touch else "TAP RADAR FOR JOBS & PLACES"
+	elif city_mode: ui.target_text.text=contact_hint()
 	else: ui.target_text.text="ATTENDANCE %d%%"%attendance
 	ui.ride_text.visible=riding
 	if riding:
@@ -1181,13 +1186,13 @@ func city_board(_page:int=0)->void:
 		return
 	mode="board"
 	var job:Dictionary=city.jobs[city.active]
-	ui.dialog("CURRENT MISSION",job.title.to_upper(),city.objective_name(),[["CONTINUE ASSIGNMENT",resume_run],["WITHDRAW FROM JOB",city_event.bind("withdraw")]],"Wallet ₹%d"%wallet())
+	ui.dialog("CURRENT MISSION",job.title.to_upper(),city.objective_name(),[["CONTINUE MISSION",resume_run],["LEAVE MISSION",city_event.bind("withdraw")]],"Wallet ₹%d"%wallet())
 
 func job_offer(index:int)->void:
 	mode="job_offer"
 	selected_job=index
 	var job:Dictionary=city.jobs[index]
-	ui.dialog(job.speaker.to_upper()+"   /   NOVA NAGAR",str(job.title).to_upper(),"",[["TAKE THE JOB",take_job.bind(index)],["BACK TO STREET",resume_run],["STORY MAP",city_board]],"Payment ₹%d"%job.pay,[[job.speaker,job.offer],["Mira Sen",job.reply]])
+	ui.dialog(job.speaker.to_upper()+"   /   NOVA NAGAR",str(job.title).to_upper(),"",[["START MISSION",take_job.bind(index)],["BACK TO STREET",resume_run],["STORY MAP",city_board]],"Payment ₹%d"%job.pay,[[job.speaker,job.offer],["Mira Sen",job.reply]])
 
 func take_job(index:int)->void:
 	if not city.start(index): return
@@ -1490,8 +1495,8 @@ func event_dialog()->void:
 			ui.dialog("FIELD TAPE   /   PAID",str(job.title).to_upper(),outcome_text,choices,"+%s earned   /   Wallet %s"%[money.format_cash(job.pay),money.format_cash(wallet())],[[job.get("finish_speaker",job.speaker),job.finish]])
 		"chase_lost": ui.dialog("NAGAR PATROL   /   MOTOR STAND","PULLED OVER","Pawar logs the disputed fare. Raju has a spare carbon sheet at the stand.",[["RETRY CARBON COPY",take_job.bind(city.CARBON_COPY)],["BACK TO CITY",resume_run]])
 		"ferry": ui.dialog("FERRY FM   /   OFF AIR","MISSED THE BOAT","The ferry horn plays Mira off. The next sailing is ready when you are.",[["TRY NEXT SAILING",take_job.bind(2)],["FREE ROAM",resume_run]])
-		"withdraw": ui.dialog("RADIO DESK","HAND BACK THE JOB?","The desk will keep this assignment available. You can pick it up again from the start.",[["KEEP THE JOB",resume_run],["HAND IT BACK",withdraw_job]])
-		"clinic": ui.dialog("SEVA CLINIC","BACK ON YOUR FEET","The nurse returns Mira's keys. Health restored. Your paid jobs and wallet are safe.",[["BACK OUTSIDE",resume_run]])
+		"withdraw": ui.dialog("STORY MAP","LEAVE MISSION?","You can restart this mission from the story map. Your other progress is safe.",[["KEEP PLAYING",resume_run],["LEAVE MISSION",withdraw_job]])
+		"clinic": ui.dialog("SEVA CLINIC","BACK ON YOUR FEET","The nurse returns Mira's keys. Health restored. Your progress and wallet are safe.",[["BACK OUTSIDE",resume_run]])
 		"detained": ui.dialog("NAGAR PATROL","WRITTEN WARNING","Constable Pawar files a noise complaint on Basanti's behalf. Patrol alert cleared. Your keys are on the desk.",[["COLLECT KEYS",resume_run]])
 
 func withdraw_job()->void:
@@ -1511,29 +1516,42 @@ func build_sites()->void:
 	for i in city.jobs.size():
 		var point:=start_point(i)
 		if not locations.has(point):
-			var sign:=Label3D.new()
-			sign.font=preload("res://art/type/Mono.ttf")
-			sign.font_size=52
-			sign.pixel_size=.008
-			sign.billboard=BaseMaterial3D.BILLBOARD_ENABLED
-			sign.modulate=Color("ffacd8")
-			sign.outline_size=15
-			sign.visibility_range_end=46
-			sign.position=point+Vector3.UP*2.95
-			sign.hide()
-			add_child(sign)
-			job_sites.append(sign)
-			locations[point]=sign
-		var label:Label3D=locations[point]
-		label.set_meta("jobs",label.get_meta("jobs",[])+[i])
+			var site:=ContactSite.new()
+			site.position=point+Vector3.UP*.13
+			add_child(site)
+			job_sites.append(site)
+			locations[point]=site
+		locations[point].members.append(i)
 
 func refresh_sites()->void:
-	for sign in job_sites:
-		var ids:=PackedStringArray()
-		for i in sign.get_meta("jobs"):
-			if i not in city.done: ids.append("%02d"%(i+3))
-		sign.visible=city_mode and city.active<0 and waypoint<0 and not ids.is_empty()
-		sign.text="JOB   "+"  /  ".join(ids)
+	for site in job_sites: site.refresh(self)
+
+func short_contact(index:int)->String:
+	var contact:String=city.jobs[index].speaker
+	match contact:
+		"Reel Raghav": return "RAGHAV"
+		"Constable Pawar": return "PAWAR"
+		"Campus Radio": return "RADIO"
+	return contact.get_slice(" ",0).to_upper()
+
+func contact_hint()->String:
+	var closest:ContactSite
+	var nearest:=8.0
+	for site in job_sites:
+		if not site.visible: continue
+		var distance:=player.position.distance_to(site.position)
+		if distance<nearest:
+			nearest=distance
+			closest=site
+	if closest==null: return "TAP RADAR FOR STORY MAP" if ui.touch else "M  •  STORY MAP"
+	if closest.available.size()==1:
+		var id:=closest.available[0]
+		return short_contact(id)+"  /  "+str(city.jobs[id].title).to_upper()
+	var names:=PackedStringArray()
+	for id in closest.available:
+		var contact:=short_contact(id)
+		if not names.has(contact): names.append(contact)
+	return "  +  ".join(names)+"   /   %d STORIES"%closest.available.size()
 
 func nearby_jobs()->Array[int]:
 	var result:Array[int]=[]
@@ -1553,10 +1571,10 @@ func local_jobs()->void:
 	var ride:=vehicle_action()
 	if not ride.is_empty(): choices.append([ride,local_ride])
 	for i in nearby_jobs():
-		choices.append(["%s    ₹%d"%[city.jobs[i].title.to_upper(),city.jobs[i].pay],job_offer.bind(i)])
+		choices.append(["%s   /   %s"%[short_contact(i),city.jobs[i].title.to_upper()],job_offer.bind(i)])
 	choices.append(["OPEN MAP",route_map])
 	choices.append(["BACK TO STREET",resume_run])
-	ui.dialog(Districts.name_at(player.position),"LOCAL JOBS","",choices)
+	ui.dialog(Districts.name_at(player.position),"WHO’S HERE?","",choices)
 
 func waypoint_pos()->Vector3:
 	if waypoint<0: return player.position

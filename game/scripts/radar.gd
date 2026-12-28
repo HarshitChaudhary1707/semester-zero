@@ -115,8 +115,21 @@ func _draw()->void:
 		draw_circle(pin,5,PATH)
 	if not game.on_basanti(): dot(game.street.scooter.position,Color("50e5c8"))
 	if game.city_mode and game.city.active<0 and game.waypoint<0:
+		var pins:=PackedVector2Array()
 		for site in game.job_sites:
-			if site.visible: dot(site.position,Color("ff9acc"),4)
+			if not site.visible: continue
+			var at:=project(site.position)
+			if at.distance_to(c)>R-11 or at.distance_to(c)<14: continue
+			var crowded:=false
+			for previous in pins:
+				if previous.distance_squared_to(at)<18*18: crowded=true
+			if crowded: continue
+			pins.append(at)
+			draw_circle(at,9,INK,true,-1,true)
+			if site.available.size()>1:
+				for x in [-3,3]: draw_circle(at+Vector2(x,0),2.1,site.tint,true,-1,true)
+			else:
+				draw_texture_rect(site.icon,Rect2(at-Vector2(7,7),Vector2(14,14)),false,site.tint)
 	if game.combat.backup.visible: dot(game.combat.backup.position,Color("ff635d"),6)
 	for guard in game.combat.guards:
 		if guard.hp>0: dot(guard.body.position,Color("ff635d"))

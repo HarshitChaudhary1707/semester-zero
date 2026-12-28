@@ -98,7 +98,7 @@ static func open(g:Node,options:bool)->void:
 		var footer:Label=ui.label(ui.root,info,16,WHITE)
 		footer.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 		ui.place(footer,x,top+530,w,74)
-		ui.place(ui.label(ui.root,"%02d / %02d   CITY JOBS COMPLETE"%[g.city.done.size(),g.city.jobs.size()],15,MINT),x,top+498)
+		ui.place(ui.label(ui.root,"%02d / %02d   CITY MISSIONS COMPLETE"%[g.city.done.size(),g.city.jobs.size()],15,MINT),x,top+498)
 
 static func adjust(value:float,radio:Node,key:String,readout:Label)->void:
 	radio.set(key,int(value))

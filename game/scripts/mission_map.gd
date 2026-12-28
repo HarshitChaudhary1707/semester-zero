@@ -150,8 +150,7 @@ func build()->void:
 
 func reveal_selected()->void:
 	if not is_inside_tree() or selected<0: return
-	if selected>=14 and not game.map_places: scroll.scroll_vertical=int(scroll.get_v_scroll_bar().max_value)
-	else: scroll.ensure_control_visible(rows[selected])
+	scroll.ensure_control_visible(rows[selected])
 
 func add_row(grid:GridContainer,index:int)->void:
 	var ui=game.ui
@@ -160,7 +159,7 @@ func add_row(grid:GridContainer,index:int)->void:
 	row.name="Mission%d"%(index+1)
 	row.custom_minimum_size=Vector2(0,46 if game.map_places else 68)
 	row.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	row.accessibility_name="%d. %s. %s"%[index+1,item.title,item.status]
+	row.accessibility_name="%s. %s"%[item.title,item.status]
 	row.tooltip_text=str(item.location)
 	row.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
 	row.add_theme_stylebox_override("hover",ui.style(Color("#493643"),GOLD,3))
@@ -193,8 +192,18 @@ func add_row(grid:GridContainer,index:int)->void:
 	caption.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
 	if not game.map_places:
 		ui.label(text,item.contact+("  /  "+item.status if item.status!="Available" else ""),13,SOFT)
-	var pin:Label=ui.label(strip,"%02d"%(index+1),16,item.get("tint",MINT))
-	pin.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+	if game.map_places:
+		var pin:Label=ui.label(strip,"%02d"%(index+1),16,MINT)
+		pin.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+	else:
+		var badge:=TextureRect.new()
+		badge.texture=item.icon
+		badge.modulate=map.pin_color(item)
+		badge.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+		badge.custom_minimum_size=Vector2(24,24)
+		badge.size_flags_vertical=Control.SIZE_SHRINK_CENTER
+		badge.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		strip.add_child(badge)
 
 func select_mission(index:int)->void:
 	if index<0 or index>=entries.size(): return
@@ -215,13 +224,13 @@ func select_mission(index:int)->void:
 		location_label.text=item.location+("    ₹%d"%game.city.jobs[index-2].pay if index>=2 else "")
 		next_label.text=item.next if item.status in ["Active","Locked"] else item.hook
 		if item.status=="Locked" and index>=2: next_label.text=item.hook
-		accept_button.text="MEET "+item.contact.to_upper()
+		accept_button.text="MEET "+game.short_contact(index-2) if index>=2 else "MEET "+item.contact.to_upper()
 	scroll.ensure_control_visible.call_deferred(rows[index])
 	var story:bool=not game.map_places and index<2
 	route_button.visible=game.city.active<0 and item.status not in ["Completed","Locked"]
 	route_button.text=("RETURN TO CAMPUS" if game.city_mode else "RESUME STORY") if story else ("CLEAR ROUTE" if item.status=="Tracked" else "SET ROUTE")
 	accept_button.visible=route_button.visible and not game.map_places and not story
-	if game.city.active>=0 and game.map_places: next_label.text="Finish or withdraw from your current job to visit."
+	if game.city.active>=0 and game.map_places: next_label.text="Finish or leave your current mission to visit."
 	for i in rows.size():
 		var bg:=Color("#30444a") if i==index else Color("#15272f")
 		var edge:=GOLD if i==index else Color("#365057")

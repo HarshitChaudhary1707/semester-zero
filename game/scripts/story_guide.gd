@@ -8,6 +8,23 @@ const CHAPTERS:=[
 	["THE LAST CROSSING",[10,11,12,13],"71d6c4"],
 	["PICTURE ABHI BAAKI HAI",[14,15,16,17,18,19],"ff87bf"]
 ]
+const SYMBOLS=preload("res://art/story_symbols.svg")
+static var icons:Dictionary={}
+
+static func symbol(id:int)->AtlasTexture:
+	if not icons.has(id):
+		var icon:=AtlasTexture.new()
+		icon.atlas=SYMBOLS
+		icon.region=Rect2(id%5*96,floori(id/5.)*96,96,96)
+		icon.filter_clip=true
+		icons[id]=icon
+	return icons[id]
+
+static func color_for(id:int)->Color:
+	for chapter in CHAPTERS:
+		if id in chapter[1]: return Color(chapter[2])
+	return Color.WHITE
+
 const HOOKS:=[
 	"Kabir needs his lunch delivered. Iyer is about to close the register. Can Mira make both stops?",
 	"Pappu trusts Mira with a hot handi and his last delivery. Get it to the radio booth in one piece.",
@@ -60,6 +77,7 @@ static func decorate(g:Node,items:Array)->void:
 			var entry:Dictionary=items[i]
 			entry.arc=chapter[0]
 			entry.tint=Color(chapter[2])
+			entry.icon=symbol(i)
 			entry.contact=["Prof. Iyer","Pappu Bhaiya"][i] if i<2 else g.city.jobs[i-2].speaker
 			entry.still=load("res://art/stories/%02d.jpg"%i)
 			entry.hook=describe(g,i)

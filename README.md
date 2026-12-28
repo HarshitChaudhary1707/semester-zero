@@ -123,17 +123,17 @@ Mira has articulated legs and arms, a ponytail, a recorder bag and a riding helm
 
 Choose **Explore City** on the title screen or **Explore City** in the pause menu. The story clock pauses while you explore. **Return to Campus** restores Mira and Basanti to their story checkpoint after your assignment and any patrol alert end.
 
-The campus roads connect to Old Market, Neon Strip and Riverside. The iron bridge leads to Ferry FM. Open the city map to see the street network, your objective, Basanti and Seva Clinic. Select a numbered mission on the map or in the directory to see its location and status. During a mission, the gold objective follows your next stop. Press **M** or tap the radar to open **Mira’s Story**.
+The campus roads connect to Old Market, Neon Strip and Riverside. The iron bridge leads to Ferry FM. Open the city map to see the street network, your objective, Basanti and Seva Clinic. Select an activity symbol on the map or its matching story in the directory to see its location and status. During a mission, the gold objective follows your next stop. Press **M** or tap the radar to open **Mira’s Story**.
 
-Five storylines group the 20 missions. Pick any unfinished city mission and select **Meet** to hear the offer. **Set Route** marks the meeting point without accepting it. Follow the gold line, brake and press **E** or tap the action button. Pink markers identify contacts on the street. After a payout you can roam freely or pick another contact.
+Five storylines group the 20 missions. Pick any unfinished city mission and select **Meet** to hear the offer. **Set Route** marks the meeting point without accepting it. Follow the gold line, brake and press **E** or tap the action button. Pavement rings mark nearby contacts. Look for the name and mission in the upper left, then approach on foot. A pair of dots on the radar marks a shared meeting point. After a payout you can roam freely or pick another contact.
 
-![Mira’s story map](docs/images/story-rex.png)
+![Mira’s story map](docs/images/story-contacts.png)
 
 Your closing line in **Hero Entry** reaches Rex. Your decision in **Hisaab Barabar** changes who contacts Raju. In **Gumshuda Awaaz**, use **1–3** or tap the clips to cut or restore them, **Space** to preview and **E** to save. Return the original to the clerk and choose between Tani’s broadcast and Raghav’s screening. The person who helps you at the lake depends on that choice.
 
 ![The tape deck at Violet Arcade](docs/images/story-edit.png)
 
-Switch to **Places** for eight stops including the clinic, tea counter, ferry, scooter pickup and two camera spots. **Clear** removes a route. One contract can be active at a time. To change an accepted contract, pause and choose **Current Mission** and **Withdraw from Job**.
+Switch to **Places** for eight stops including the clinic, tea counter, ferry, scooter pickup and two camera spots. **Clear** removes a route. One contract can be active at a time. To change an accepted contract, pause and choose **Current Mission** and **Leave Mission**.
 
 ![Reel Raghav’s film shoot](docs/images/story-film.png)
 

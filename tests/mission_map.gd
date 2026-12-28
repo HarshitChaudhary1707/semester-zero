@@ -95,7 +95,7 @@ func exercise_map() -> void:
 	check(scroll.get_global_rect().intersects(screen.rows[-1].get_global_rect()), "last mission can be reached by scrolling")
 	check(screen.rows.size() == TITLES.size(), "directory has a selectable row for every mission")
 	var centers: PackedVector2Array = screen.map.pin_centers()
-	check(centers.size() == TITLES.size(), "map draws one numbered marker per mission")
+	check(centers.size() == TITLES.size(), "map draws one activity symbol per mission")
 	if centers.size() != TITLES.size():
 		return
 	check(centers[5].distance_to(centers[8]) > 20, "shared motor stand pins have distinct touch targets")

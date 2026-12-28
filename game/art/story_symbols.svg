@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="384" viewBox="0 0 120 96" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+  <!-- Roll call, delivery, field recording, single, ferry -->
+  <g><path d="M5 4h14v17H5zM9 3h6v3H9zM8 13l3 3 5-6"/></g>
+  <g transform="translate(24 0)"><path d="M2 17h20M4 16a8 8 0 0 1 16 0M12 8V5M10 5h4M5 20h14"/></g>
+  <g transform="translate(48 0)"><path d="M3 10v4m4-8v12m5-16v20m5-15v10m4-7v4"/></g>
+  <g transform="translate(72 0)"><path d="M8 16V6l12-3v11M8 10l12-3"/><ellipse cx="5.5" cy="17.5" rx="3" ry="2.5"/><ellipse cx="17" cy="15" rx="3" ry="2.5"/></g>
+  <g transform="translate(96 0)"><path d="M5 17l-3-6 10-3 10 3-3 6M6 10V5h12v5M12 5V2M12 9v7M2 20q3-3 6 0t6 0 7 0"/></g>
+  <!-- Ledger, headphones, film slate, Rex, auto -->
+  <g transform="translate(0 24)"><path d="M8 3h12v15H8zM4 7v14h12M11 8h6m-6 5h4"/></g>
+  <g transform="translate(24 24)"><path d="M3 15v-3a9 9 0 0 1 18 0v3M3 13h5v7H5q-2 0-2-2zM21 13h-5v7h3q2 0 2-2z"/></g>
+  <g transform="translate(48 24)"><path d="M3 10h18v10H3zM3 10 2 6l18-4 1 4zM7 5l3 3m4-4 3 3M8 10l-3 4h16m-6-4-3 4"/></g>
+  <g transform="translate(72 24)"><path d="M5 16 2 6l6 4 4-7 4 7 6-4-3 10zM6 20h12"/></g>
+  <g transform="translate(96 24)"><path d="M4 17V9l2-5h12l2 5v8H4zM5 12h14M12 5v6m-3 6v4h6v-4M7 15h.1M17 15h.1"/></g>
+  <!-- Cassette, water level, radio mast, rescue, race -->
+  <g transform="translate(0 48)"><rect x="2" y="5" width="20" height="15" rx="2"/><circle cx="8" cy="11" r="2"/><circle cx="16" cy="11" r="2"/><path d="M6 20l2-4h8l2 4"/></g>
+  <g transform="translate(24 48)"><path d="M12 2q-8 9-7 13a7 7 0 0 0 14 0Q20 11 12 2zM9 15q0 2 3 3"/></g>
+  <g transform="translate(48 48)"><path d="M7 21 12 8l5 13M9 17h6M7 5q-3 3 0 6m10-6q3 3 0 6M4 2q-6 6 0 12M20 2q6 6 0 12"/></g>
+  <g transform="translate(72 48)"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/></g>
+  <g transform="translate(96 48)"><path d="M4 21V4h16v11H4M12 4v11M4 9.5h16"/><path fill="#fff" stroke="none" d="M4 4h8v6H4zM12 10h8v5h-8z"/></g>
+  <!-- Surveillance, dance, film reel, fragile cargo, premiere -->
+  <g transform="translate(0 72)"><path d="M2 12q10-15 20 0-10 15-20 0z"/><circle cx="12" cy="12" r="3"/></g>
+  <g transform="translate(24 72)"><circle cx="14" cy="4" r="2"/><path d="M3 5l4 5 5-1 4 4 5-2m-9-2-3 6-5 5m5-5 7 1 2 5"/></g>
+  <g transform="translate(48 72)"><circle cx="11" cy="12" r="9"/><path d="M11 21h11"/><g fill="#fff" stroke="none"><circle cx="11" cy="8" r="2"/><circle cx="11" cy="16" r="2"/><circle cx="7" cy="12" r="2"/><circle cx="15" cy="12" r="2"/></g></g>
+  <g transform="translate(72 72)"><path d="M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5m-9 5v10M8 5l9 5"/></g>
+  <g transform="translate(96 72)"><path d="M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></g>
+</svg>

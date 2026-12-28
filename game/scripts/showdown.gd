@@ -168,7 +168,7 @@ func card(key:String)->void:
 			actions=[["VIEW FIELD FEE",field_fee]]
 		"lost","cornered","detained","clinic":
 			title={"lost":"AUTO NIKAL GAYA","cornered":"MOTU NE ROK LIYA","detained":"PAWAR KI SEETI","clinic":"SEVA CLINIC"}[key]
-			actions=[["RETRY THIS LEG",retry],["HAND BACK THE JOB",game.withdraw_job]]
+			actions=[["RETRY THIS LEG",retry],["LEAVE MISSION",game.withdraw_job]]
 	game.ui.dialog("FERRY FM   /   FIELD INTERVIEW",title,"",actions,hint,turns)
 	game.ui.frame_interview()
 	frame_cast()

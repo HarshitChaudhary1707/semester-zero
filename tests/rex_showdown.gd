@@ -48,7 +48,7 @@ func exercise()->void:
 	verify(sheet.accept_button.text=="MEET REX","map offers Rex meeting")
 	sheet.accept_button.pressed.emit()
 	verify(game.radio.voice.playing,"Rex's offer is voiced")
-	press_button("TAKE THE JOB")
+	press_button("START MISSION")
 	game.player.position=game.motors.RANK_AUTO+Vector3(-1.4,0,0)
 	game.interact()
 	game.interact()

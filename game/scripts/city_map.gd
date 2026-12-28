@@ -162,7 +162,19 @@ func draw_pins()->void:
 		if i==selected:
 			draw_circle(center,PIN_RADIUS-2,Color("#f6bb48"),true,-1,true)
 			tint=Color("#281e24")
-		draw_string(MONO,center+Vector2(-15,6),str(i+1),HORIZONTAL_ALIGNMENT_CENTER,30,18,tint)
+		if entries[i].has("icon"):
+			draw_texture_rect(entries[i].icon,Rect2(center-Vector2(10,10),Vector2(20,20)),false,tint)
+		else:
+			draw_string(MONO,center+Vector2(-15,6),str(i+1),HORIZONTAL_ALIGNMENT_CENTER,30,18,tint)
+
+func _get_tooltip(at:Vector2)->String:
+	if not full: return ""
+	var centers:=pin_centers()
+	for i in centers.size():
+		if centers[i].distance_squared_to(at)<=PIN_RADIUS*PIN_RADIUS:
+			var item:Dictionary=entries[i]
+			return str(item.contact)+"  /  "+str(item.title) if item.has("contact") else str(item.title)
+	return ""
 
 func _gui_input(event:InputEvent)->void:
 	if not full: return
