@@ -6,7 +6,7 @@ A 20-mission, third-person city game built with Godot 4.8. Play as **Mira Sen**,
 
 ## Play
 
-[Play Semester Zero in your browser](https://harshitchaudhary1707.github.io/semester-zero/)
+[Play in your browser](https://harshitchaudhary1707.github.io/semester-zero/) · [Play on itch.io](https://alphabeast1707.itch.io/semester-zero) · [Download for Android](https://alphabeast1707.itch.io/semester-zero#download)
 
 - **Android** — Transfer `SemesterZero.apk` to a 64-bit ARM Android phone and tap it to install the debug build. Play in landscape. The APK includes all game assets and runs offline.
 - **Mac** — Double-click `Play Semester Zero.command`. It starts a local server with Python 3 and opens the game in your browser.
